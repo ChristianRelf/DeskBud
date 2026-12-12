@@ -5,7 +5,7 @@
 namespace deskbud {
 
 AnimationMixer::AnimationMixer(const ChannelLayout& layout, int layerCount)
-    : m_layout(layout), m_layers(static_cast<std::size_t>(layerCount))
+    : m_layout(&layout), m_layers(static_cast<std::size_t>(layerCount))
 {
     const std::size_t channels = layout.neutral.size();
     for (Layer& layer : m_layers) {
@@ -115,7 +115,7 @@ void AnimationMixer::updateOutput(Layer& layer)
 
 void AnimationMixer::evaluate(Pose& out) const
 {
-    out.reset(m_layout);
+    out.reset(*m_layout);
     for (const Layer& layer : m_layers)
         for (std::size_t i = 0; i < out.values.size(); ++i)
             if (const float w = layer.output.coverage[i]; w > 0.0f)

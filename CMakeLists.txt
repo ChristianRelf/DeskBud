@@ -25,6 +25,7 @@ target_compile_definitions(deskbud_warnings INTERFACE
 
 add_subdirectory(engine)
 add_subdirectory(platform)
+add_subdirectory(ui)
 add_subdirectory(apps/runtime)
 add_subdirectory(tools/budsheet)
 add_subdirectory(tools/makeicon)

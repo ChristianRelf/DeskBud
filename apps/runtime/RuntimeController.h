@@ -29,6 +29,11 @@ public:
     void duplicate(CompanionWindow& window);
     void despawn(CompanionWindow& window);
     void despawnAll();
+    void resize(CompanionWindow& window, float scale);
+    [[nodiscard]] CompanionWindow* findBud(const QString& instanceId) const;
+
+    void reloadCharacter(const QString& characterId); // Applies edits to Buds already on the desktop.
+    void removeCharacter(const QString& characterId);
 
     void setHidden(bool hidden);
     void setPaused(bool paused);

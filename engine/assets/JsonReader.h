@@ -3,9 +3,12 @@
 #include "core/Error.h"
 #include "core/Math.h"
 
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QStringList>
+
+#include <optional>
 
 namespace deskbud {
 
@@ -27,8 +30,10 @@ public:
     [[nodiscard]] Vec2 point(const QJsonObject& o, QStringView key, Vec2 fallback);
     [[nodiscard]] QJsonArray array(const QJsonObject& o, QStringView key);
     [[nodiscard]] QJsonObject object(const QJsonObject& o, QStringView key);
-    // "#rrggbb" or "#rrggbbaa".
+    // "#rrggbb", "#rrggbbaa" or "$name" from the palette. Terms joined by '*' multiply, so
+    // "$body*#ddd7ea" is the body colour in shade.
     [[nodiscard]] Colour colour(const QJsonValue& value);
+    void definePalette(const QJsonObject& colours);
     [[nodiscard]] float element(const QJsonArray& a, qsizetype index);
 
     // Runs `body` with the location extended by `scope`.
@@ -45,7 +50,10 @@ public:
     [[nodiscard]] const QStringList& problems() const { return m_problems; }
 
 private:
+    [[nodiscard]] std::optional<Colour> colourTerm(QStringView term) const;
+
     QString m_context;
+    QHash<QString, Colour> m_palette;
     QStringList m_problems;
 };
 

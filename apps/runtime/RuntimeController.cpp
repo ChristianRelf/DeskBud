@@ -143,6 +143,42 @@ void RuntimeController::despawnAll()
     save();
 }
 
+void RuntimeController::resize(CompanionWindow& window, float scale)
+{
+    window.companion().setScale(std::clamp(scale, 0.25f, 4.0f));
+    window.present();
+    requestFrame();
+}
+
+CompanionWindow* RuntimeController::findBud(const QString& instanceId) const
+{
+    const auto it = std::ranges::find_if(m_windows, [&](const auto& w) { return w->companion().state().instanceId == instanceId; });
+    return it == m_windows.end() ? nullptr : it->get();
+}
+
+void RuntimeController::reloadCharacter(const QString& characterId)
+{
+    m_library.refresh(characterId);
+    const auto character = m_library.load(characterId);
+    if (!character) {
+        Q_EMIT problem(tr("This Bud could not be loaded"), character.error().message);
+        return;
+    }
+    for (const auto& window : m_windows) {
+        if (window->companion().character().id != characterId) continue;
+        window->companion().adopt(*character);
+        window->present();
+    }
+    requestFrame();
+}
+
+void RuntimeController::removeCharacter(const QString& characterId)
+{
+    std::erase_if(m_windows, [&](const auto& w) { return w->companion().character().id == characterId; });
+    m_library.refresh(characterId);
+    save();
+}
+
 void RuntimeController::bringBack(CompanionWindow& window)
 {
     const Rect& area = m_desktop.primary().workArea;

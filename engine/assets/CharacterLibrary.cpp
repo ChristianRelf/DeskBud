@@ -31,6 +31,12 @@ void CharacterLibrary::rescan()
     }
 }
 
+void CharacterLibrary::refresh(const QString& id)
+{
+    m_loaded.remove(id);
+    rescan();
+}
+
 Result<CharacterPtr> CharacterLibrary::load(const QString& id)
 {
     if (CharacterPtr existing = m_loaded.value(id).lock()) return existing;

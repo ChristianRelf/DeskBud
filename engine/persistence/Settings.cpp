@@ -21,4 +21,11 @@ bool Settings::assign(const QString& key, const QJsonValue& value)
     return stored;
 }
 
+QJsonObject Settings::toJson() const
+{
+    QJsonObject result;
+    forEach(*this, [&](const char* name, const auto& field, double, double) { result.insert(QLatin1StringView(name), field); });
+    return result;
+}
+
 } // namespace deskbud

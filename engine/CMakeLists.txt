@@ -5,6 +5,7 @@ add_library(deskbud_engine STATIC
     animation/AnimationClip.h animation/AnimationClip.cpp
     animation/AnimationMixer.h animation/AnimationMixer.cpp
     assets/JsonReader.h assets/JsonReader.cpp
+    assets/CharacterFiles.h assets/CharacterFiles.cpp
     assets/CharacterLoader.h assets/CharacterLoader.cpp
     assets/CharacterLibrary.h assets/CharacterLibrary.cpp
     behaviours/Personality.h behaviours/Personality.cpp
@@ -14,8 +15,10 @@ add_library(deskbud_engine STATIC
     entities/CharacterDefinition.h
     entities/Companion.h entities/Companion.cpp
     input/InteractionTracker.h input/InteractionTracker.cpp
+    ipc/JsonChannel.h ipc/JsonChannel.cpp
     ipc/SingleInstance.h ipc/SingleInstance.cpp
     particles/ParticleSystem.h particles/ParticleSystem.cpp
+    persistence/DataDirectory.h persistence/DataDirectory.cpp
     persistence/Settings.h persistence/Settings.cpp
     persistence/Database.h persistence/Database.cpp
     physics/DesktopSpace.h physics/DesktopSpace.cpp

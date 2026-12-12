@@ -56,6 +56,14 @@ void BodySimulation::placeFeet(Vec2 feet)
     wake();
 }
 
+void BodySimulation::setSettings(const PhysicsSettings& settings)
+{
+    const Vec2 stood = feet();
+    m_settings = settings;
+    if (m_mode == BodyMode::Grounded) m_previous.position.y = m_current.position.y = stood.y - verticalExtent();
+    wake();
+}
+
 void BodySimulation::setPixelsPerUnit(float value)
 {
     if (value == m_pixelsPerUnit) return;

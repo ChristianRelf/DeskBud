@@ -31,7 +31,8 @@ Companion::Companion(CharacterPtr character, CompanionState state, std::uint32_t
 float Companion::extent() const
 {
     const Rig& rig = m_character->rig;
-    return std::ceil(std::hypot(rig.width, rig.height) * 1.9f * m_body.pixelsPerUnit());
+    // Room for stretching and effects, plus anything tall such as ears swinging outwards.
+    return std::ceil(std::max(std::hypot(rig.width, rig.height) * 1.9f, rig.reach * 2.0f * 1.35f) * m_body.pixelsPerUnit());
 }
 
 void Companion::placeOnFloor(const DesktopSpace& desktop)
@@ -70,6 +71,23 @@ void Companion::setScale(float scale)
 {
     m_state.scale = scale;
     m_body.setPixelsPerUnit(scale * m_monitorScale);
+}
+
+void Companion::adopt(CharacterPtr character)
+{
+    const CharacterDefinition& next = *character;
+    m_personality = next.personality;
+    m_brain = Brain(next.behaviours);
+    m_task.rule = nullptr;
+    if (m_posture != Posture::Sleeping) interruptTask(1.5f);
+    m_body.setSettings(next.physics);
+    m_springs = SpringBones(next.rig);
+    m_mixer.rebind(next.rig.channels, [&next](const QString& id) -> const AnimationClip* {
+        const auto clip = next.clips.find(id);
+        return clip == next.clips.end() ? nullptr : &clip->second;
+    });
+    m_pose.reset(next.rig.channels);
+    m_character = std::move(character); // Last: everything above may still refer to the old version.
 }
 
 Vec2 Companion::toBodySpace(Vec2 position) const

@@ -1,15 +1,15 @@
 qt_add_executable(deskbud-runtime
     main.cpp
-    CompanionItem.h CompanionItem.cpp
     CompanionWindow.h CompanionWindow.cpp
     MenuStyle.h MenuStyle.cpp
     PerformanceMonitor.h PerformanceMonitor.cpp
     RuntimeController.h RuntimeController.cpp
     RuntimeMenus.h RuntimeMenus.cpp
+    StudioService.h StudioService.cpp
     ${CMAKE_SOURCE_DIR}/resources/icons/icons.qrc)
 set_target_properties(deskbud-runtime PROPERTIES OUTPUT_NAME DeskBud AUTORCC ON WIN32_EXECUTABLE ON)
 target_link_libraries(deskbud-runtime PRIVATE
-    deskbud_engine deskbud_platform deskbud_warnings Qt6::Widgets Qt6::Quick Qt6::Svg)
+    deskbud_ui deskbud_platform deskbud_warnings Qt6::Widgets Qt6::Svg)
 
 if(WIN32)
     target_sources(deskbud-runtime PRIVATE deskbud.rc)

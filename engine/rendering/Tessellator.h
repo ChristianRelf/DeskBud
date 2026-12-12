@@ -21,6 +21,9 @@ public:
 
     void draw(const Shape& shape, std::span<const float> morphWeights, const Affine& transform, const Paint& paint, Mesh& mesh);
 
+    // Draws a line through points already in device space, e.g. to mark a selection.
+    void drawLine(std::span<const Vec2> points, bool closed, float width, const Colour& colour, Mesh& mesh) const { stroke(points, closed, width, colour, mesh); }
+
     // Device-space outline of the last shape drawn.
     [[nodiscard]] std::span<const Vec2> outline() const { return m_device; }
 

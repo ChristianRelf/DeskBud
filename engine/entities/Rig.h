@@ -92,6 +92,7 @@ struct Driver {
 struct Rig {
     float width = 100.0f;
     float height = 100.0f;
+    float reach = 0.0f;          // Furthest resting artwork from the middle of the body.
     std::vector<RigNode> nodes;  // Parents always precede children.
     std::vector<int> drawOrder;
     std::vector<Driver> drivers;

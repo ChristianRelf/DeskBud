@@ -92,6 +92,15 @@ QString Rig::finalise(const std::vector<QString>& parentIds)
     std::iota(drawOrder.begin(), drawOrder.end(), 0);
     std::ranges::stable_sort(drawOrder, {}, [this](int i) { return nodes[static_cast<std::size_t>(i)].order; });
 
+    reach = 0.0f;
+    std::vector<Affine> rest(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        const RigNode& node = nodes[i];
+        rest[i] = (node.parent >= 0 ? rest[static_cast<std::size_t>(node.parent)] : Affine{}) * Affine::translation(node.position)
+                  * Affine::rotation(radians(node.rotation)) * Affine::scaling(node.scale.x, node.scale.y);
+        for (const PathPoint& p : node.shape.points) reach = std::max(reach, length(rest[i].map(p.position) + Vec2{0.0f, height * 0.5f}));
+    }
+
     channels = {};
     for (RigNode& node : nodes) {
         node.firstChannel = channels.size();

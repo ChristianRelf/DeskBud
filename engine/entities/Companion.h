@@ -68,6 +68,8 @@ public:
     void sleep();
     void wakeUp();
     void setScale(float scale);
+    // Switches to an edited version of its character without interrupting what it is doing.
+    void adopt(CharacterPtr character);
 
     [[nodiscard]] const CharacterDefinition& character() const { return *m_character; }
     [[nodiscard]] const CompanionState& state() const { return m_state; }

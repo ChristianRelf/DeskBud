@@ -3,6 +3,7 @@
 #include "animation/AnimationClip.h"
 #include "animation/Pose.h"
 
+#include <algorithm>
 #include <span>
 #include <vector>
 
@@ -26,6 +27,21 @@ public:
     bool play(int layer, const AnimationClip* clip) { return play(layer, clip, PlayOptions{}); }
     void stop(int layer, float fade = -1.0f);
     void setSpeed(int layer, float speed);
+
+    // Moves to another version of the same character: clips are matched by name and keep their place.
+    template <typename FindClip>
+    void rebind(const ChannelLayout& layout, FindClip&& find)
+    {
+        AnimationMixer next(layout, static_cast<int>(m_layers.size()));
+        for (std::size_t i = 0; i < m_layers.size(); ++i) {
+            const AnimationClip* clip = m_layers[i].clip ? find(m_layers[i].clip->id) : nullptr;
+            if (!clip) continue;
+            next.play(static_cast<int>(i), clip, {.speed = m_layers[i].speed, .fade = 0.0f});
+            next.m_layers[i].time = std::min(m_layers[i].time, clip->duration);
+            next.updateOutput(next.m_layers[i]);
+        }
+        *this = std::move(next);
+    }
 
     void advance(float dt);
     void evaluate(Pose& out) const;
@@ -58,7 +74,7 @@ private:
     void updateOutput(Layer& layer);
     void collectEvents(const AnimationClip& clip, float from, float to);
 
-    const ChannelLayout& m_layout;
+    const ChannelLayout* m_layout;
     std::vector<Layer> m_layers;
     std::vector<QString> m_events;
     std::vector<const AnimationClip*> m_finished;

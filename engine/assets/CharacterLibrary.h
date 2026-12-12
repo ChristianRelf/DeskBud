@@ -21,6 +21,8 @@ public:
     void rescan();
     [[nodiscard]] const std::vector<Entry>& entries() const { return m_entries; }
     [[nodiscard]] Result<CharacterPtr> load(const QString& id);
+    // Forgets the loaded definition, so the next load() reads the files again.
+    void refresh(const QString& id);
 
 private:
     QStringList m_directories;

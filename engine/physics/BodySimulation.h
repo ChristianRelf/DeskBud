@@ -76,6 +76,7 @@ public:
     void walk(float speedUnits);    // 0 stops.
     void nudge(float squashSpeed);  // Squash impulse, e.g. from a poke.
     void setPixelsPerUnit(float value);
+    void setSettings(const PhysicsSettings& settings);
 
     [[nodiscard]] BodyMode mode() const { return m_mode; }
     [[nodiscard]] bool asleep() const { return m_asleep; }

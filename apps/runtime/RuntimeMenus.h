@@ -2,6 +2,7 @@
 
 #include "MenuStyle.h"
 #include "RuntimeController.h"
+#include "StudioService.h"
 
 #include <QSystemTrayIcon>
 
@@ -11,7 +12,7 @@ namespace deskbud {
 class RuntimeMenus : public QObject {
     Q_OBJECT
 public:
-    explicit RuntimeMenus(RuntimeController& controller, QObject* parent = nullptr);
+    RuntimeMenus(RuntimeController& controller, StudioService& studio, QObject* parent = nullptr);
 
     void openCompanionMenu(CompanionWindow* window, QPoint position);
     void showMessage(const QString& title, const QString& message);
@@ -30,6 +31,7 @@ private:
     [[nodiscard]] bool isActive(const CompanionWindow* window) const;
 
     RuntimeController& m_controller;
+    StudioService& m_studio;
     QMenu m_trayMenu;
     QSystemTrayIcon m_tray;
 };

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
 
@@ -48,6 +49,7 @@ struct Settings {
 
     // Stores the value if the key exists and the type and range are valid.
     bool assign(const QString& key, const QJsonValue& value);
+    [[nodiscard]] QJsonObject toJson() const;
 };
 
 } // namespace deskbud

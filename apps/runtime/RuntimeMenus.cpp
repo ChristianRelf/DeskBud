@@ -27,8 +27,8 @@ QString describe(const Companion& companion)
 
 } // namespace
 
-RuntimeMenus::RuntimeMenus(RuntimeController& controller, QObject* parent)
-    : QObject(parent), m_controller(controller), m_tray(QIcon(u":/icons/app.svg"_s))
+RuntimeMenus::RuntimeMenus(RuntimeController& controller, StudioService& studio, QObject* parent)
+    : QObject(parent), m_controller(controller), m_studio(studio), m_tray(QIcon(u":/icons/app.svg"_s))
 {
     m_tray.setToolTip(u"DeskBud"_s);
     m_tray.setContextMenu(&m_trayMenu);
@@ -41,6 +41,7 @@ RuntimeMenus::RuntimeMenus(RuntimeController& controller, QObject* parent)
     });
     connect(&controller, &RuntimeController::companionMenuRequested, this, &RuntimeMenus::openCompanionMenu);
     connect(&controller, &RuntimeController::problem, this, &RuntimeMenus::showMessage);
+    connect(&studio, &StudioService::problem, this, &RuntimeMenus::showMessage);
     fillTrayMenu();
     m_tray.show();
 }
@@ -105,15 +106,15 @@ void RuntimeMenus::openCompanionMenu(CompanionWindow* window, QPoint position)
     for (const int percent : {50, 75, 100, 125, 150, 200, 300}) {
         const float scale = static_cast<float>(percent) / 100.0f;
         QAction* action = add(*sizes, u"%1%"_s.arg(percent), {}, [this, window, scale] {
-            window->companion().setScale(scale);
-            window->present();
-            m_controller.requestFrame();
+            m_controller.resize(*window, scale);
         });
         action->setCheckable(true);
         action->setChecked(std::abs(companion.state().scale - scale) < 0.01f);
         group->addAction(action);
     }
     add(*menu, tr("Duplicate"), u"duplicate"_s, [this, window] { m_controller.duplicate(*window); });
+    if (StudioService::isStudioInstalled())
+        add(*menu, tr("Edit character"), u"edit"_s, [this, window] { m_studio.openStudio(u"edit:"_s + window->companion().character().id); });
     menu->addSeparator();
     menu->addAction(style.icon(u"clickthrough"_s), tr("Enable click-through"), this, [this] { setClickThrough(true); });
     fillSettingsMenu(*style.addSubmenu(*menu, tr("Settings"), u"settings"_s), style);
@@ -135,6 +136,10 @@ void RuntimeMenus::fillTrayMenu()
         menu.addAction(style.icon(icon), title, this, action);
     };
 
+    if (StudioService::isStudioInstalled()) {
+        add(m_trayMenu, tr("Open DeskBud"), u"studio"_s, [this] { m_studio.openStudio(); });
+        m_trayMenu.addSeparator();
+    }
     const auto& characters = m_controller.library().entries();
     if (characters.size() == 1) {
         add(m_trayMenu, tr("Spawn %1").arg(characters.front().name), u"spawn"_s, [this, id = characters.front().id] { m_controller.spawn(id); });

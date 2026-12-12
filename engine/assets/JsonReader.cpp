@@ -81,18 +81,38 @@ QJsonObject JsonReader::object(const QJsonObject& o, QStringView key)
     return v.toObject();
 }
 
+void JsonReader::definePalette(const QJsonObject& colours)
+{
+    for (auto it = colours.begin(); it != colours.end(); ++it) m_palette.insert(it.key(), colour(it.value()));
+}
+
+std::optional<Colour> JsonReader::colourTerm(QStringView term) const
+{
+    if (term.startsWith(u'$')) {
+        const auto named = m_palette.constFind(term.mid(1).toString());
+        return named == m_palette.constEnd() ? std::nullopt : std::optional(*named);
+    }
+    bool ok = false;
+    const quint32 parsed = term.mid(1).toUInt(&ok, 16);
+    if (!ok || !term.startsWith(u'#') || (term.size() != 7 && term.size() != 9)) return std::nullopt;
+    const quint32 rgba = term.size() == 7 ? (parsed << 8) | 0xffu : parsed;
+    const auto channel = [rgba](int shift) { return static_cast<float>((rgba >> shift) & 0xffu) / 255.0f; };
+    return Colour{channel(24), channel(16), channel(8), channel(0)};
+}
+
 Colour JsonReader::colour(const QJsonValue& value)
 {
-    const QString s = value.toString();
-    bool ok = false;
-    const quint32 parsed = QStringView(s).mid(1).toUInt(&ok, 16);
-    if (!ok || !s.startsWith(u'#') || (s.size() != 7 && s.size() != 9)) {
-        report(QStringLiteral("'%1' is not a colour such as #ffeedd or #ffeeddcc").arg(s));
-        return {};
+    const QString text = value.toString();
+    Colour result{1, 1, 1, 1};
+    for (const QStringView term : QStringView(text).split(u'*')) {
+        const auto c = colourTerm(term.trimmed());
+        if (!c) {
+            report(QStringLiteral("'%1' is not a colour such as #ffeedd, #ffeeddcc or $name from the palette").arg(text));
+            return {};
+        }
+        result = {result.r * c->r, result.g * c->g, result.b * c->b, result.a * c->a};
     }
-    const quint32 rgba = s.size() == 7 ? (parsed << 8) | 0xffu : parsed;
-    const auto channel = [rgba](int shift) { return static_cast<float>((rgba >> shift) & 0xffu) / 255.0f; };
-    return {channel(24), channel(16), channel(8), channel(0)};
+    return result;
 }
 
 float JsonReader::element(const QJsonArray& a, qsizetype index)

@@ -2,8 +2,6 @@
 
 #include "assets/JsonReader.h"
 
-#include <QDir>
-
 namespace deskbud {
 
 using namespace Qt::StringLiterals;
@@ -151,7 +149,7 @@ RigNode readNode(JsonReader& r, const QJsonObject& c)
     node.position = r.point(c, u"position", {});
     node.rotation = r.number(c, u"rotation", 0, -3600, 3600);
     node.scale = r.point(c, u"scale", {1, 1});
-    node.opacity = r.number(c, u"opacity", 1, 0, 1);
+    node.opacity = r.boolean(c, u"hidden", false) ? 0.0f : r.number(c, u"opacity", 1, 0, 1);
     node.order = static_cast<int>(r.number(c, u"order", 0, -10000, 10000));
     node.look = r.point(c, u"look", {});
     node.interactive = r.boolean(c, u"interactive", false);
@@ -175,6 +173,8 @@ void readRig(JsonReader& r, const QJsonObject& o, Rig& rig)
     if (size.x < 4 || size.y < 4 || size.x > 2000 || size.y > 2000) r.report(u"'size' must be between 4 and 2000 units"_s);
     rig.width = size.x;
     rig.height = size.y;
+
+    r.definePalette(r.object(o, u"palette"));
 
     const QJsonArray components = r.array(o, u"components");
     if (components.isEmpty() || components.size() > kMaxNodes) {
@@ -288,17 +288,13 @@ AnimationClip readClip(JsonReader& r, const QString& id, const QJsonObject& o, c
     return clip;
 }
 
-void readAnimations(JsonReader& r, const QDir& directory, CharacterDefinition& out)
+void readAnimations(JsonReader& r, const CharacterFiles& files, CharacterDefinition& out)
 {
-    for (const QString& file : directory.entryList({u"*.json"_s}, QDir::Files, QDir::Name)) {
-        const auto document = JsonReader::readFile(directory.filePath(file));
-        if (!document) {
-            r.report(document.error().message);
-            continue;
-        }
+    for (const auto& [path, document] : files.documents) {
+        if (!path.startsWith(u"animations/")) continue;
         // A file holds one or more clips keyed by name, so related clips can live together.
-        r.within(file, [&] {
-            for (auto it = document->begin(); it != document->end(); ++it) {
+        r.within(path.section(u'/', 1), [&] {
+            for (auto it = document.begin(); it != document.end(); ++it) {
                 r.within(it.key(), [&] {
                     if (static_cast<qsizetype>(out.clips.size()) >= kMaxClips) r.report(u"too many animations"_s);
                     else if (out.clips.contains(it.key())) r.report(u"defined more than once"_s);
@@ -419,15 +415,14 @@ void readBehaviours(JsonReader& r, const QJsonObject& o, CharacterDefinition& ou
     }
 }
 
-// Reads one file of the character and returns every problem found in it as a single error.
+// Reads one document of the character and returns every problem found in it as a single error.
 template <typename F>
-Result<void> readPart(const QDir& root, const QString& file, bool required, F&& read)
+Result<void> readPart(const CharacterFiles& files, const QString& path, bool required, F&& read)
 {
-    if (!required && !root.exists(file)) return {};
-    const auto document = JsonReader::readFile(root.filePath(file));
-    if (!document) return std::unexpected(document.error());
-    JsonReader reader(file);
-    read(reader, *document);
+    const auto document = files.documents.find(path);
+    if (document == files.documents.end()) return required ? Result<void>(fail(u"%1 is missing"_s.arg(path))) : Result<void>();
+    JsonReader reader(path);
+    read(reader, document->second);
     if (!reader.ok()) return fail(reader.problems().join(u'\n'));
     return {};
 }
@@ -451,15 +446,19 @@ void readManifest(JsonReader& r, const QJsonObject& o, CharacterDefinition& c)
 
 Result<CharacterPtr> loadCharacter(const QString& directory)
 {
-    const QDir root(directory);
+    return readCharacterFiles(directory).and_then([](const CharacterFiles& files) { return loadCharacter(files); });
+}
+
+Result<CharacterPtr> loadCharacter(const CharacterFiles& files)
+{
     auto character = std::make_shared<CharacterDefinition>();
     CharacterDefinition& c = *character;
 
     // Each part depends on the ones before it, so the chain stops at the first file with problems.
     const Result<void> result =
-        readPart(root, u"manifest.json"_s, true, [&](JsonReader& r, const QJsonObject& o) { readManifest(r, o, c); })
+        readPart(files, u"manifest.json"_s, true, [&](JsonReader& r, const QJsonObject& o) { readManifest(r, o, c); })
             .and_then([&] {
-                return readPart(root, u"rig.json"_s, true, [&](JsonReader& r, const QJsonObject& o) {
+                return readPart(files, u"rig.json"_s, true, [&](JsonReader& r, const QJsonObject& o) {
                     readRig(r, o, c.rig);
                     c.physics.halfWidth = c.rig.width * 0.5f;
                     c.physics.halfHeight = c.rig.height * 0.5f;
@@ -467,16 +466,16 @@ Result<CharacterPtr> loadCharacter(const QString& directory)
             })
             .and_then([&]() -> Result<void> {
                 JsonReader r(u"animations"_s);
-                readAnimations(r, QDir(root.filePath(u"animations"_s)), c);
+                readAnimations(r, files, c);
                 if (!r.ok()) return fail(r.problems().join(u'\n'));
                 return {};
             })
-            .and_then([&] { return readPart(root, u"character.json"_s, true, [&](JsonReader& r, const QJsonObject& o) { readCharacter(r, o, c); }); })
-            .and_then([&] { return readPart(root, u"physics.json"_s, false, [&](JsonReader& r, const QJsonObject& o) { readPhysics(r, o, c.physics); }); })
-            .and_then([&] { return readPart(root, u"personality.json"_s, false, [&](JsonReader& r, const QJsonObject& o) { readPersonality(r, o, c.personality); }); })
-            .and_then([&] { return readPart(root, u"behaviours/default.json"_s, false, [&](JsonReader& r, const QJsonObject& o) { readBehaviours(r, o, c); }); });
+            .and_then([&] { return readPart(files, u"character.json"_s, true, [&](JsonReader& r, const QJsonObject& o) { readCharacter(r, o, c); }); })
+            .and_then([&] { return readPart(files, u"physics.json"_s, false, [&](JsonReader& r, const QJsonObject& o) { readPhysics(r, o, c.physics); }); })
+            .and_then([&] { return readPart(files, u"personality.json"_s, false, [&](JsonReader& r, const QJsonObject& o) { readPersonality(r, o, c.personality); }); })
+            .and_then([&] { return readPart(files, u"behaviours/default.json"_s, false, [&](JsonReader& r, const QJsonObject& o) { readBehaviours(r, o, c); }); });
 
-    if (!result) return std::unexpected(result.error().within(root.dirName()));
+    if (!result) return std::unexpected(result.error().within(files.label));
     return character;
 }
 
