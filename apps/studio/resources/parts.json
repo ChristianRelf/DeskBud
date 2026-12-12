@@ -1,0 +1,46 @@
+[
+  { "id": "cat_ears", "label": "Cat ears", "components": [
+    {"id": "ear_left", "parent": "body", "order": -1, "position": [-28, -68], "interactive": true, "spring": {"direction": [-0.35, -1], "frequency": 4.2, "damping": 0.2, "response": 0.5, "limit": 28}, "shape": {"path": [[-14, 10], [-15, -10], [-9, -29], [-5, -30], [7, -18], [17, 2]], "fill": {"type": "linear", "from": [0, -30], "to": [0, 6], "stops": [[0, "$body*#fdfcff"], [1, "$body*#e3deef"]]}, "stroke": {"width": 1.5, "colour": "$body*#c9c1dc"}}},
+    {"id": "ear_inner_left", "parent": "ear_left", "order": -1, "position": [-1, 0], "shape": {"path": [[-7, 6], [-9, -7], [-6, -20], [2, -12], [8, 0]], "fill": "$cheeks*#ffffffc0"}},
+    {"id": "ear_right", "parent": "body", "order": -1, "position": [28, -68], "interactive": true, "spring": {"direction": [0.35, -1], "frequency": 4.49, "damping": 0.2, "response": 0.5, "limit": 28}, "shape": {"path": [[14, 10], [15, -10], [9, -29], [5, -30], [-7, -18], [-17, 2]], "fill": {"type": "linear", "from": [0, -30], "to": [0, 6], "stops": [[0, "$body*#fdfcff"], [1, "$body*#e3deef"]]}, "stroke": {"width": 1.5, "colour": "$body*#c9c1dc"}}},
+    {"id": "ear_inner_right", "parent": "ear_right", "order": -1, "position": [1, 0], "shape": {"path": [[7, 6], [9, -7], [6, -20], [-2, -12], [-8, 0]], "fill": "$cheeks*#ffffffc0"}}
+  ] },
+  { "id": "bunny_ears", "label": "Bunny ears", "components": [
+    {"id": "bunny_ear_left", "parent": "body", "order": -1, "position": [-18, -74], "interactive": true, "spring": {"direction": [-0.2, -1], "frequency": 2.6, "damping": 0.2, "response": 0.9, "limit": 60}, "shape": {"path": [[-9, 8], [-15, -14], [-15, -38], [-8, -52], [1, -42], [6, -18], [9, 6]], "fill": {"type": "linear", "from": [0, -50], "to": [0, 6], "stops": [[0, "$body*#fdfcff"], [1, "$body*#e3deef"]]}, "stroke": {"width": 1.5, "colour": "$body*#c9c1dc"}}},
+    {"id": "bunny_ear_inner_left", "parent": "bunny_ear_left", "order": -1, "shape": {"path": [[-4, 2], [-9, -16], [-9, -34], [-6, -43], [-1, -34], [2, -16], [4, 0]], "fill": "$cheeks*#ffffffb8"}},
+    {"id": "bunny_ear_right", "parent": "body", "order": -1, "position": [18, -74], "interactive": true, "spring": {"direction": [0.2, -1], "frequency": 2.78, "damping": 0.2, "response": 0.9, "limit": 60}, "shape": {"path": [[9, 8], [15, -14], [15, -38], [8, -52], [-1, -42], [-6, -18], [-9, 6]], "fill": {"type": "linear", "from": [0, -50], "to": [0, 6], "stops": [[0, "$body*#fdfcff"], [1, "$body*#e3deef"]]}, "stroke": {"width": 1.5, "colour": "$body*#c9c1dc"}}},
+    {"id": "bunny_ear_inner_right", "parent": "bunny_ear_right", "order": -1, "shape": {"path": [[4, 2], [9, -16], [9, -34], [6, -43], [1, -34], [-2, -16], [-4, 0]], "fill": "$cheeks*#ffffffb8"}}
+  ] },
+  { "id": "horns", "label": "Horns", "components": [
+    {"id": "horn_left", "parent": "body", "order": -1, "position": [-25, -70], "interactive": true, "shape": {"path": [[-9, 6], [-13, -8], [-12, -20], [-8, -27], [-4, -18], [3, -8], [11, 0]], "fill": {"type": "linear", "from": [-8, -26], "to": [0, 6], "stops": [[0, "#fff6dc"], [1, "#e2b678"]]}, "stroke": {"width": 1.5, "colour": "#b88a55"}}},
+    {"id": "horn_right", "parent": "body", "order": -1, "position": [25, -70], "interactive": true, "shape": {"path": [[9, 6], [13, -8], [12, -20], [8, -27], [4, -18], [-3, -8], [-11, 0]], "fill": {"type": "linear", "from": [8, -26], "to": [0, 6], "stops": [[0, "#fff6dc"], [1, "#e2b678"]]}, "stroke": {"width": 1.5, "colour": "#b88a55"}}}
+  ] },
+  { "id": "antennae", "label": "Antennae", "components": [
+    {"id": "antenna_left", "parent": "body", "order": -1, "position": [-12, -80], "interactive": true, "spring": {"direction": [-0.3, -1], "frequency": 2.4, "damping": 0.2, "response": 1.0, "limit": 70}, "shape": {"closed": false, "path": [[0, 6], [-3, -12], [-11, -27]], "stroke": {"width": 3, "colour": "$eyes"}}},
+    {"id": "antenna_tip_left", "parent": "antenna_left", "order": -1, "position": [-12, -29], "interactive": true, "shape": {"ellipse": [5.5, 5.5], "fill": {"type": "radial", "focus": [-1.5, -2], "stops": [[0, "#fff4c2"], [1, "#ffc94d"]]}, "stroke": {"width": 1.4, "colour": "#d99a2b"}}},
+    {"id": "antenna_right", "parent": "body", "order": -1, "position": [12, -80], "interactive": true, "spring": {"direction": [0.3, -1], "frequency": 2.57, "damping": 0.2, "response": 1.0, "limit": 70}, "shape": {"closed": false, "path": [[0, 6], [3, -12], [11, -27]], "stroke": {"width": 3, "colour": "$eyes"}}},
+    {"id": "antenna_tip_right", "parent": "antenna_right", "order": -1, "position": [12, -29], "interactive": true, "shape": {"ellipse": [5.5, 5.5], "fill": {"type": "radial", "focus": [1.5, -2], "stops": [[0, "#fff4c2"], [1, "#ffc94d"]]}, "stroke": {"width": 1.4, "colour": "#d99a2b"}}}
+  ] },
+  { "id": "sprout", "label": "Sprout", "components": [
+    {"id": "sprout", "parent": "body", "order": -1, "position": [0, -83], "interactive": true, "spring": {"direction": [0, -1], "frequency": 2.8, "damping": 0.2, "response": 0.9, "limit": 60}, "shape": {"closed": false, "path": [[0, 5], [1, -7], [0, -16]], "stroke": {"width": 3, "colour": "#5fa564"}}},
+    {"id": "sprout_leaf_left", "parent": "sprout", "order": -1, "position": [0, -15], "shape": {"path": [[0, 1], [-9, 2], [-19, -5], [-21, -13], [-10, -12], [-2, -6]], "fill": {"type": "linear", "from": [-4, -14], "to": [-10, 3], "stops": [[0, "#a8e08a"], [1, "#69b86a"]]}, "stroke": {"width": 1.3, "colour": "#4c9155"}}},
+    {"id": "sprout_leaf_right", "parent": "sprout", "order": -1, "position": [0, -15], "shape": {"path": [[0, 1], [9, 1], [17, -8], [18, -17], [8, -14], [2, -7]], "fill": {"type": "linear", "from": [4, -14], "to": [10, 3], "stops": [[0, "#b6e99a"], [1, "#73c274"]]}, "stroke": {"width": 1.3, "colour": "#4c9155"}}}
+  ] },
+  { "id": "halo", "label": "Halo", "components": [
+    {"id": "halo", "parent": "body", "order": 8, "position": [0, -99], "spring": {"direction": [0, -1], "frequency": 1.8, "damping": 0.2, "response": 0.35, "limit": 14}, "shape": {"ellipse": [23, 6.5], "stroke": {"width": 4, "colour": "#ffd86b"}}}
+  ] },
+  { "id": "party_hat", "label": "Party hat", "components": [
+    {"id": "hat", "parent": "body", "order": 7, "position": [0, -79], "interactive": true, "spring": {"direction": [0, -1], "frequency": 5, "damping": 0.2, "response": 0.25, "limit": 10}, "shape": {"path": [[-17, 3, -4, -3, 4, 4], [0, 7, -8, 0, 8, 0], [17, 3, -4, 4, 4, -3], [2, -33, 3, 7, -1, -2], [-2, -33, 1, -2, -3, 7]], "fill": {"type": "linear", "from": [-12, 0], "to": [12, 0], "stops": [[0, "#8fd3ff"], [1, "#7c9cff"]]}, "stroke": {"width": 1.5, "colour": "#5874cf"}}},
+    {"id": "hat_pom", "parent": "hat", "order": 8, "position": [0, -35], "interactive": true, "shape": {"ellipse": [6, 6], "fill": {"type": "radial", "focus": [-2, -2], "stops": [[0, "#fff3b8"], [1, "#ffc24d"]]}, "stroke": {"width": 1.2, "colour": "#d99a2b"}}}
+  ] },
+  { "id": "bow", "label": "Bow", "components": [
+    {"id": "bow", "parent": "body", "order": 7, "position": [25, -76], "rotation": 22, "interactive": true, "shape": {"path": [[0, -3], [-9, -10], [-18, -9], [-19, 0], [-18, 9], [-9, 9], [0, 4], [9, 9], [18, 9], [19, 0], [18, -9], [9, -10]], "fill": {"type": "linear", "from": [0, -10], "to": [0, 10], "stops": [[0, "#ff9ec7"], [1, "#f0629d"]]}, "stroke": {"width": 1.5, "colour": "#c9437c"}}},
+    {"id": "bow_knot", "parent": "bow", "order": 8, "shape": {"ellipse": [4.6, 5.4], "fill": "#ffb9d6", "stroke": {"width": 1.4, "colour": "#c9437c"}}}
+  ] },
+  { "id": "glasses", "label": "Glasses", "components": [
+    {"id": "glasses", "parent": "face", "order": 7, "position": [0, -1], "look": [2.8, 2], "shape": {"closed": false, "path": [[-4.5, 0, 0, 5.8, 0, -5.8], [-15, -10.5, 5.8, 0, -5.8, 0], [-25.5, 0, 0, -5.8, 0, 5.8], [-15, 10.5, -5.8, 0, 5.8, 0], [-4.5, 0, 0, 5.8, 1.5, -3], [4.5, 0, -1.5, -3, 0, -5.8], [15, -10.5, -5.8, 0, 5.8, 0], [25.5, 0, 0, -5.8, 0, 5.8], [15, 10.5, 5.8, 0, -5.8, 0], [4.5, 0, 0, 5.8, 0, 0]], "stroke": {"width": 2.4, "colour": "#4a4356"}}}
+  ] },
+  { "id": "tail", "label": "Tail", "components": [
+    {"id": "tail", "parent": "body", "order": -2, "position": [42, -14], "interactive": true, "spring": {"direction": [1, -0.6], "frequency": 2.4, "damping": 0.18, "response": 1.0, "limit": 60}, "shape": {"path": [[-8, 5], [8, 7], [22, -1], [28, -16], [24, -29], [16, -27], [17, -14], [10, -6], [-6, -7]], "fill": {"type": "linear", "from": [10, -28], "to": [10, 8], "stops": [[0, "$body*#f6f3fa"], [1, "$body*#dcd6ea"]]}, "stroke": {"width": 1.5, "colour": "$body*#c9c1dc"}}}
+  ] }
+]

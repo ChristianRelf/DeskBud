@@ -47,6 +47,8 @@ build\release\bin\budsheet.exe resources\characters\bub sheet.png clips walk wav
 build\release\bin\budsheet.exe resources\characters\bub drag.png drag
 ```
 
+`tools\readme-media.ps1` uses the same tool to film the README pictures in `docs/images`. The scenes are scripted in `tools/budsheet/Film.cpp`.
+
 ## Tests
 
 Tests are in `tests/`, one executable per area. The engine has no dependency on a display, so a companion can be simulated for ten minutes in a fraction of a second; see `tst_companion.cpp`. Add a test there when fixing behaviour.

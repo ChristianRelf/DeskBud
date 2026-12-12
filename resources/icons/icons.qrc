@@ -1,23 +1,46 @@
 <RCC>
   <qresource prefix="/icons">
     <file>app.svg</file>
+    <file>back.svg</file>
+    <file>backward.svg</file>
     <file>buds.svg</file>
     <file>check.svg</file>
     <file>clickthrough.svg</file>
+    <file>close.svg</file>
+    <file>desktop.svg</file>
     <file>despawn.svg</file>
+    <file>down.svg</file>
     <file>duplicate.svg</file>
+    <file>edit.svg</file>
     <file>exit.svg</file>
     <file>focus.svg</file>
+    <file>folder.svg</file>
+    <file>forward.svg</file>
+    <file>gauge.svg</file>
+    <file>heart.svg</file>
     <file>hide.svg</file>
+    <file>home.svg</file>
+    <file>info.svg</file>
     <file>interact.svg</file>
+    <file>layers.svg</file>
+    <file>look.svg</file>
+    <file>mirror.svg</file>
+    <file>more.svg</file>
+    <file>movement.svg</file>
     <file>pause.svg</file>
+    <file>redo.svg</file>
     <file>rescue.svg</file>
     <file>resize.svg</file>
     <file>resume.svg</file>
+    <file>search.svg</file>
     <file>settings.svg</file>
+    <file>shield.svg</file>
     <file>show.svg</file>
     <file>sleep.svg</file>
     <file>spawn.svg</file>
+    <file>trash.svg</file>
+    <file>undo.svg</file>
     <file>wake.svg</file>
+    <file>warning.svg</file>
   </qresource>
 </RCC>

@@ -36,8 +36,17 @@ void BudPreview::setCharacter(const CharacterHandle& character)
     if (!character.isValid()) m_companion.reset();
     else if (sameBud) m_companion->adopt(character.character);
     else m_companion.reset(new Companion(character.character, {.relativeX = 0.5f}, QRandomGenerator::global()->generate()));
+    if (m_companion && m_asleep && !sameBud) m_companion->sleep();
     layoutStage();
     Q_EMIT characterChanged();
+}
+
+void BudPreview::setAsleep(bool asleep)
+{
+    if (asleep == m_asleep) return;
+    m_asleep = asleep;
+    if (m_companion) asleep ? m_companion->sleep() : m_companion->wakeUp();
+    Q_EMIT stageChanged();
 }
 
 void BudPreview::setInteractive(bool interactive)

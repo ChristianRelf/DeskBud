@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/studio">
+    <file>parts.json</file>
+  </qresource>
+</RCC>
