@@ -1,10 +1,12 @@
 # Architecture
 
-DeskBud's runtime is a small native process that draws characters and reacts to them. DeskBud Studio, the editor, will be a separate process, so closing it never affects companions and its memory is never paid for while it is closed.
+DeskBud's runtime is a small native process that draws characters and reacts to them. DeskBud Studio, the editor, is a separate process, so closing it never affects companions and its memory is never paid for while it is closed.
 
 ```
 apps/runtime      Process, windows, tray, menus, frame pacing
   platform        DesktopPlatform interface; Windows and Linux implementations
+apps/studio       Pages, character editor, previews
+  ui              Draws a companion in a Qt Quick scene; shared by both programs
     engine        Everything testable without a desktop
 ```
 
@@ -30,6 +32,22 @@ All coordinates are device pixels on the virtual desktop. Qt's own scaling is sw
 
 `Companion::render` then applies facing, drivers and gaze, and `RigRenderer` tessellates vector shapes into one triangle mesh with antialiased edges. `CompanionItem` hands that mesh to the Qt Quick scene graph, which draws it on the GPU in a single draw call.
 
+## DeskBud Studio
+
+Pages are QML and contain no logic beyond presentation. What they show and change lives in `apps/studio/backend`:
+
+- `RuntimeLink` mirrors the runtime: its Buds, settings and resource use. Changes are sent as commands and shown once the runtime reports them, so Studio never displays a setting that did not apply.
+- `CharacterCatalog` lists every installed character. Built-in ones are never overwritten; editing one creates a copy.
+- `CharacterEditor` holds the open character as a set of JSON documents. Every edit is applied to a copy, loaded with the same validation as any other character, and only then becomes a step in the undo history. A document that would not load can therefore never be reached. A drag or a slider movement is one step.
+
+Saving writes to a staging folder and swaps it in, so an interrupted save leaves the previous version intact. The runtime then reloads the character, and Buds that use it change in place without losing their position or mood.
+
+Previews (`BudPreview`) run a real `Companion` on a desktop the size of the preview, so what moves there is what moves on the desktop.
+
+### The connection
+
+The runtime listens on a local socket that only the same user can open. Both sides exchange JSON objects, one per line, of at most 1 MiB. Studio sends `hello` with its protocol number and then `command` messages; the runtime answers with `state` whenever something changed, at most five times a second, and `problem` when a command failed. Unknown commands and invalid values are refused.
+
 ## Animation
 
 A pose is a flat array with one number per animatable channel. A clip only stores the channels it changes, and a layer only overrides those, so waving while walking needs no special cases. Starting a clip snapshots the layer's current output and fades from it, so any animation can be interrupted at any moment without a jump. Faces are morph targets between outlines of equal point count.
@@ -42,7 +60,7 @@ Impact squash, stretch, leaning and swinging limbs come from physics and are lay
 | --- | --- |
 | Moving, held or in the air | Display refresh rate, or the user's limit |
 | Blinking, glancing, gesturing | 60 |
-| Idle | 24 (15 on battery) |
+| Idle | 24, adjustable (15 on battery) |
 | Asleep | 12 |
 | Hidden or paused | 0 |
 

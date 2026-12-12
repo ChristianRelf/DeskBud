@@ -9,7 +9,7 @@ RowLayout {
     property color colour: Theme.accent
 
     spacing: 8
-    Label { text: root.label; color: Theme.secondary; font.pixelSize: Theme.small; Layout.preferredWidth: 58 }
+    TextLabel { text: root.label; color: Theme.secondary; font.pixelSize: Theme.small; Layout.preferredWidth: 58 }
     Rectangle {
         Layout.fillWidth: true
         height: 5

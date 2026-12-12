@@ -18,7 +18,9 @@ On Ubuntu or Debian:
 
 ```sh
 sudo apt install g++ cmake ninja-build pkg-config qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-svg-plugins \
-    libqt6sql6-sqlite libxcb1-dev libxcb-shape0-dev libgl-dev
+    libqt6sql6-sqlite libxcb1-dev libxcb-shape0-dev libgl-dev \
+    qml6-module-qtquick-{controls,dialogs,effects,layouts,shapes,templates,window} qml6-module-qtqml-workerscript \
+    qml6-module-qtcore qml6-module-qt-labs-folderlistmodel
 cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build/release
 QT_QPA_PLATFORM=offscreen ctest --test-dir build/release
@@ -36,6 +38,8 @@ Set `DESKBUD_DATA_DIR` to a scratch folder. It separates settings, saved Buds, l
 | `--spawn [id]` | Adds a Bud |
 | `--hide`, `--show`, `--quit` | Control the running instance |
 
+`DeskBudStudio` sits next to the runtime and starts it when needed. `--page <name>` opens `home`, `buds`, `editor`, `active` or `settings`.
+
 Logs are in the `logs` folder of the data directory.
 
 ## Reviewing animation
@@ -51,12 +55,14 @@ build\release\bin\budsheet.exe resources\characters\bub drag.png drag
 
 ## Tests
 
-Tests are in `tests/`, one executable per area. The engine has no dependency on a display, so a companion can be simulated for ten minutes in a fraction of a second; see `tst_companion.cpp`. Add a test there when fixing behaviour.
+Tests are in `tests/`, one executable per area. The engine has no dependency on a display, so a companion can be simulated for ten minutes in a fraction of a second; see `tst_companion.cpp`. Add a test there when fixing behaviour. `tst_studio.cpp` drives the character editor without its interface, and `tst_ipc.cpp` covers the connection between the two programs. Each suite also writes its results to `build/<config>/tests/<name>.txt`.
 
 Things that need a real desktop are checked by hand before a release: transparency, clicks passing through around the character, focus staying where it was, crossing monitors, hiding for fullscreen applications, and menus on each monitor scale.
 
 ## Conventions
 
+- QML files share one flat module. Colours, sizes and durations come from `Theme.qml`; animations use `Theme.quick` and `Theme.soft`, which are zero when the user turns animations off.
+- A setting needs an entry in `Settings::forEach`, a row in `SettingsPage.qml` and its name in `Nav.settingNames` so that search finds it.
 - `engine/` must not include window or operating system headers; put those in `platform/`.
 - Failures that can be recovered from return `Result<T>`. Messages are written for the person who will read them.
 - Simulation code works in rig units and seconds; convert to pixels at the edge.

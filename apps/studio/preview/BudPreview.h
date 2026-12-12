@@ -59,6 +59,8 @@ private:
     std::unique_ptr<Companion> m_companion;
     DesktopSpace m_stage;
     QTimer m_timer;
+    float m_stageWidth = 0.0f; // Device pixels
+    bool m_placed = false; // Has been put on the stage.
     double m_last = 0.0;
     qreal m_zoom = 0.0;
     qreal m_floorMargin = 14.0;

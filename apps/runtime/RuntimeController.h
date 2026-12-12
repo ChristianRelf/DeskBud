@@ -61,8 +61,11 @@ private:
     bool addCompanion(CompanionState state, bool restored);
     void tick();
     void schedule(float rate);
+    void applySettings(CompanionWindow& window);
+    [[nodiscard]] std::vector<Monitor> usableMonitors() const;
     void updateVisibility();
     void housekeeping();
+    void observeSurroundings(); // Power and time of day.
     void refreshMonitors();
 
     std::unique_ptr<DesktopPlatform> m_platform;
@@ -82,6 +85,7 @@ private:
     bool m_paused = false;
     bool m_focusMode = false;
     bool m_onBattery = false;
+    bool m_night = false;
 };
 
 } // namespace deskbud

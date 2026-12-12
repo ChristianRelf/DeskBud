@@ -16,12 +16,14 @@ struct Stage {
     double time = 100.0;
     bool autonomy = false;
     std::optional<Vec2> cursor;
+    Habits habits;
+    bool shadows = true;
 
     explicit Stage(std::uint32_t seed = 1, CompanionState state = {.relativeX = 0.5f}) : companion(test::bub(), std::move(state), seed)
     {
         companion.placeOnFloor(desktop);
     }
-    World world() const { return {.desktop = desktop, .cursor = cursor, .autonomy = autonomy, .time = time}; }
+    World world() const { return {.desktop = desktop, .cursor = cursor, .autonomy = autonomy, .habits = habits, .shadows = shadows, .time = time}; }
     void run(float seconds, float fps = 60)
     {
         for (float t = 0; t < seconds; t += 1.0f / fps) {
@@ -130,6 +132,77 @@ private Q_SLOTS:
         stage.companion.wakeUp();
         stage.run(3);
         QCOMPARE(stage.companion.posture(), Companion::Posture::Standing);
+    }
+
+    void restedCompanionsRarelyNap()
+    {
+        int slept = 0;
+        for (std::uint32_t seed = 1; seed <= 60; ++seed) {
+            Stage stage(seed);
+            stage.autonomy = true;
+            for (int second = 0; second < 60 && stage.companion.posture() != Companion::Posture::Sleeping; ++second) stage.run(1, 30);
+            slept += stage.companion.posture() == Companion::Posture::Sleeping ? 1 : 0;
+        }
+        QVERIFY2(slept <= 6, qPrintable(QString::number(slept)));
+    }
+
+    void napsCanBeTurnedOff()
+    {
+        for (std::uint32_t seed = 1; seed <= 8; ++seed) {
+            Stage stage(seed, {.relativeX = 0.5f, .energy = 0.05f});
+            stage.autonomy = true;
+            stage.habits = {.naps = false, .night = true};
+            for (int second = 0; second < 120; ++second) {
+                stage.run(1, 30);
+                QVERIFY(stage.companion.posture() != Companion::Posture::Sleeping);
+            }
+        }
+    }
+
+    void nightMakesNapsMoreLikely()
+    {
+        const auto asleepWithin = [](bool night) {
+            int slept = 0;
+            for (std::uint32_t seed = 1; seed <= 40; ++seed) {
+                Stage stage(seed);
+                stage.autonomy = true;
+                stage.habits.night = night;
+                for (int second = 0; second < 180 && stage.companion.posture() != Companion::Posture::Sleeping; ++second) stage.run(1, 30);
+                slept += stage.companion.posture() == Companion::Posture::Sleeping ? 1 : 0;
+            }
+            return slept;
+        };
+        const int day = asleepWithin(false);
+        const int night = asleepWithin(true);
+        QVERIFY2(night > day * 2, qPrintable(QStringLiteral("%1 by day, %2 by night").arg(day).arg(night)));
+    }
+
+    void shadowsCanBeTurnedOff()
+    {
+        const auto feetRow = [](bool shadows) {
+            Stage stage;
+            stage.shadows = shadows;
+            stage.run(1);
+            Mesh mesh;
+            stage.companion.render({}, mesh);
+            return std::ranges::count_if(mesh.vertices, [](const Vertex& v) { return v.a > 0; });
+        };
+        QVERIFY(feetRow(false) < feetRow(true));
+    }
+
+    void adoptingAnEditedCharacterKeepsTheBudInPlace()
+    {
+        Stage stage;
+        stage.run(2);
+        const Vec2 before = stage.companion.centre();
+        const auto edited = loadCharacter(test::bubDirectory()); // A separate definition of the same Bud.
+        QVERIFY(edited);
+        stage.companion.adopt(*edited);
+        stage.run(1);
+        QVERIFY(length(stage.companion.centre() - before) < 3.0f);
+        Mesh mesh;
+        stage.companion.render({}, mesh);
+        QVERIFY(!mesh.vertices.empty());
     }
 
     void snapshotRestoresPosition()

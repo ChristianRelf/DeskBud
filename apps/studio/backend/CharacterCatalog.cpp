@@ -69,8 +69,16 @@ const CharacterCatalog::Item* CharacterCatalog::find(const QString& id) const
 }
 
 QString CharacterCatalog::directoryOf(const QString& id) const { const Item* item = find(id); return item ? item->entry.directory : QString(); }
+QString CharacterCatalog::nameOf(const QString& id) const { const Item* item = find(id); return item ? item->entry.name : QString(); }
 bool CharacterCatalog::isBuiltIn(const QString& id) const { const Item* item = find(id); return item && item->builtIn; }
 CharacterHandle CharacterCatalog::character(const QString& id) const { const Item* item = find(id); return item ? item->character : CharacterHandle(); }
+
+QVariantMap CharacterCatalog::entry(int row) const
+{
+    if (row < 0 || row >= count()) return {};
+    const Item& item = m_items[static_cast<std::size_t>(row)];
+    return {{u"id"_s, item.entry.id}, {u"name"_s, item.entry.name}, {u"valid"_s, item.character.isValid()}};
+}
 
 QVariantList CharacterCatalog::actions(const QString& id) const
 {
@@ -142,6 +150,40 @@ QHash<int, QByteArray> CharacterCatalog::roleNames() const
 {
     return {{IdRole, "characterId"}, {NameRole, "name"}, {CreatorRole, "creator"}, {DescriptionRole, "description"},
             {CharacterRole, "character"}, {BuiltInRole, "builtIn"}, {ProblemRole, "problem"}};
+}
+
+// --- Search ---------------------------------------------------------------------------------------
+
+CharacterFilter::CharacterFilter(QObject* parent) : QSortFilterProxyModel(parent)
+{
+    connect(this, &QAbstractItemModel::rowsInserted, this, &CharacterFilter::countChanged);
+    connect(this, &QAbstractItemModel::rowsRemoved, this, &CharacterFilter::countChanged);
+    connect(this, &QAbstractItemModel::modelReset, this, &CharacterFilter::countChanged);
+}
+
+void CharacterFilter::setText(const QString& text)
+{
+    if (text == m_text) return;
+    m_text = text;
+    invalidate();
+    Q_EMIT textChanged();
+}
+
+void CharacterFilter::setOwnOnly(bool ownOnly)
+{
+    if (ownOnly == m_ownOnly) return;
+    m_ownOnly = ownOnly;
+    invalidate();
+    Q_EMIT textChanged();
+}
+
+bool CharacterFilter::filterAcceptsRow(int row, const QModelIndex& parent) const
+{
+    const QModelIndex index = sourceModel()->index(row, 0, parent);
+    if (m_ownOnly && index.data(CharacterCatalog::BuiltInRole).toBool()) return false;
+    const QString wanted = m_text.trimmed();
+    return wanted.isEmpty() || index.data(CharacterCatalog::NameRole).toString().contains(wanted, Qt::CaseInsensitive)
+           || index.data(CharacterCatalog::CreatorRole).toString().contains(wanted, Qt::CaseInsensitive);
 }
 
 } // namespace deskbud

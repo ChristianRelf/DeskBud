@@ -26,7 +26,7 @@ DeskBud puts small living companions, called Buds, on your desktop. Bub, the fir
 Everything runs on your computer. There is no account, no telemetry and no internet connection.
 
 > [!NOTE]
-> DeskBud is in early development. The desktop companion works on Windows 10 and 11 and runs on Linux with X11. The DeskBud Studio editor is not built yet. [ROADMAP.md](ROADMAP.md) lists what is done and what is not.
+> DeskBud is in early development. The desktop companion works on Windows 10 and 11 and runs on Linux with X11. DeskBud Studio already has a character editor; the tools for drawing and animating are still to come. [ROADMAP.md](ROADMAP.md) lists what is done and what is not.
 
 ## Say hello to Bub
 
@@ -61,7 +61,7 @@ tools\dev.ps1 run
 
 For Linux, follow the steps in [DEVELOPMENT.md](DEVELOPMENT.md#linux).
 
-The tray icon spawns, hides and pauses Buds, starts focus mode and holds the settings. If a Bud goes missing or click-through is on, choose **Find my Buds** there or start DeskBud again.
+Choose **Open DeskBud** in the tray menu for DeskBud Studio. The tray icon also spawns, hides and pauses Buds, starts focus mode and holds the settings. If a Bud goes missing or click-through is on, choose **Find my Buds** there or start DeskBud again.
 
 ## Light on your computer
 
@@ -78,7 +78,13 @@ Measured on Windows 11 with a Ryzen 5 7500F, an RTX 4060 Ti and a 180 Hz display
 
 ## Make your own Bud
 
-A character is a folder of JSON files with vector artwork, animations, physics and personality. No code is needed, and Bub is built with exactly the same format. This is a complete nod, with three hearts:
+<p align="center">
+  <img src="docs/images/studio.webp" width="100%" alt="The Character Editor in DeskBud Studio, with a mint green Bud wearing bunny ears and glasses and a list of its parts">
+</p>
+
+In DeskBud Studio you recolour a Bud, give it ears, horns, a hat or glasses, and set its personality and how it moves. Not sure where to start? **Surprise me** makes one up. Everything can be undone, saving updates the Buds already on your desktop, and **Save picture** exports a transparent PNG.
+
+Underneath, a character is a folder of JSON files with vector artwork, animations, physics and personality. You can also write them by hand, and Bub is built with exactly the same format. This is a complete nod, with three hearts:
 
 ```json
 {

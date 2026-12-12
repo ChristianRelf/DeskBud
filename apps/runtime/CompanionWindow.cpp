@@ -2,6 +2,8 @@
 
 #include "core/Clock.h"
 
+#include <QQmlProperty>
+
 namespace deskbud {
 
 namespace {
@@ -88,6 +90,13 @@ void CompanionWindow::setPaused(bool paused)
 }
 
 void CompanionWindow::setAlwaysOnTop(bool alwaysOnTop) { m_platform.setAlwaysOnTop(*this, alwaysOnTop); }
+
+void CompanionWindow::setBudOpacity(double opacity)
+{
+    // Flattened first, or overlapping parts would show through one another.
+    QQmlProperty::write(m_item, QStringLiteral("layer.enabled"), opacity < 1.0);
+    m_item->setOpacity(opacity);
+}
 
 void CompanionWindow::setInputEnabled(bool enabled)
 {

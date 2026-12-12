@@ -51,6 +51,13 @@ void Preferences::setAccent(const QColor& accent)
     Q_EMIT changed();
 }
 
+void Preferences::store(const QString& key, const QVariant& value)
+{
+    if (m_store.value(key) == value) return;
+    m_store.setValue(key, value);
+    Q_EMIT changed();
+}
+
 void Preferences::openDataFolder() const { QDesktopServices::openUrl(QUrl::fromLocalFile(m_dataPath)); }
 
 } // namespace deskbud

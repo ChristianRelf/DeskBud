@@ -13,11 +13,11 @@ ComboBox {
     implicitHeight: Theme.controlHeight
     textRole: "label"
     valueRole: "value"
-    currentIndex: { count; return indexOfValue(source) }
+    currentIndex: model.findIndex(option => option.value === source)
     opacity: enabled ? 1 : 0.4
     onActivated: chosen(currentValue)
 
-    contentItem: Label { leftPadding: 10; rightPadding: 26; text: control.displayText }
+    contentItem: TextLabel { leftPadding: 10; rightPadding: 26; text: control.displayText }
     indicator: Icon { name: "down"; size: 16; x: control.width - 24; y: (control.height - height) / 2 }
     background: Rectangle {
         radius: Theme.radius
@@ -34,7 +34,7 @@ ComboBox {
         padding: 0
         highlighted: control.highlightedIndex === index
         contentItem: Item {
-            Label { x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; text: option.modelData.label }
+            TextLabel { x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; text: option.modelData.label }
             Icon { name: "check"; size: 14; colour: Theme.accentText; visible: control.currentIndex === option.index; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } }
         }
         background: Rectangle { radius: 6; color: option.highlighted ? Theme.hover : "transparent" }

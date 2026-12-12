@@ -102,6 +102,7 @@ QJsonObject StudioService::state() const
             {u"usage"_s, m_usage},
             {u"capabilities"_s, QJsonObject{{u"fullscreenDetection"_s, can.fullscreenDetection},
                                             {u"launchAtStartup"_s, can.launchAtStartup},
+                                            {u"captureExclusion"_s, can.captureExclusion},
                                             {u"limitations"_s, QJsonArray::fromStringList(can.limitations)}}}};
 }
 
@@ -149,6 +150,7 @@ void StudioService::run(const QString& command, const QJsonObject& arguments)
     else if (command == u"removeCharacter") m_controller.removeCharacter(character);
     else if (command == u"setting")
         m_controller.changeSettings([&](Settings& s) { s.assign(arguments.value("key"_L1).toString(), arguments.value("value"_L1)); });
+    else if (command == u"resetSettings") m_controller.changeSettings([](Settings& s) { s = {}; });
     else if (command == u"launchAtStartup") {
         if (!m_controller.platform().setLaunchAtStartup(on))
             m_server.broadcast({{u"type"_s, u"problem"_s}, {u"title"_s, tr("Startup setting not changed")},

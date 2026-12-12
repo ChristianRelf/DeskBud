@@ -10,7 +10,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 option(DESKBUD_BUILD_TESTS "Build the automated test suite" ON)
 option(DESKBUD_DEPLOY_QT "Copy the Qt runtime next to the Windows executables" ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Quick Network Sql Svg Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Quick QuickControls2 Network Sql Svg Test)
 qt_standard_project_setup()
 
 add_library(deskbud_warnings INTERFACE)
@@ -27,6 +27,7 @@ add_subdirectory(engine)
 add_subdirectory(platform)
 add_subdirectory(ui)
 add_subdirectory(apps/runtime)
+add_subdirectory(apps/studio)
 add_subdirectory(tools/budsheet)
 add_subdirectory(tools/makeicon)
 
@@ -42,4 +43,5 @@ add_custom_target(deskbud_resources ALL
             ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources/characters
     COMMENT "Copying character resources")
 add_dependencies(deskbud-runtime deskbud_resources)
+add_dependencies(deskbud-studio deskbud_resources)
 add_dependencies(budsheet deskbud_resources)

@@ -15,6 +15,7 @@ public:
     [[nodiscard]] std::vector<Monitor> monitors() const override;
     [[nodiscard]] std::optional<Vec2> cursorPosition() const override;
     void prepareOverlay(QWindow& window, bool alwaysOnTop) override;
+    void setExcludedFromCapture(QWindow& window, bool excluded) override;
     void setAlwaysOnTop(QWindow& window, bool alwaysOnTop) override;
     void moveOverlay(QWindow& window, const QRect& geometry) override;
     [[nodiscard]] std::unique_ptr<InputRegion> createInputRegion(QWindow& window, PointerHandler& handler) override;

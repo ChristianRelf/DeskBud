@@ -4,7 +4,7 @@ import QtQuick.Window
 Image {
     property string name
     property color colour: Theme.secondary
-    property int size: 18
+    property int size: Theme.icon
 
     width: size
     height: size

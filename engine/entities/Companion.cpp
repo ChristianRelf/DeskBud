@@ -8,6 +8,7 @@ namespace {
 
 constexpr float kRunSpeed = 135.0f;         // Units per second at which walking becomes running.
 constexpr float kCursorInterest = 3.5f;     // Seconds a still cursor stays interesting.
+constexpr float kNightEnergy = 0.35f;
 constexpr float kSoftLanding = 420.0f;
 constexpr float kHardLanding = 1900.0f;
 
@@ -291,9 +292,10 @@ void Companion::updateTask(float dt, const World& world)
         if (m_task.rule) interruptTask(1.0f);
         return;
     }
-    m_task.remaining -= dt;
+    const bool waiting = !m_task.rule || m_task.rule->kind == BehaviourRule::Kind::Idle;
+    m_task.remaining -= waiting ? dt * world.habits.liveliness : dt;
     if (m_task.rule && m_posture == Posture::Standing) {
-        const float speed = m_task.rule->speed;
+        const float speed = m_task.rule->speed * world.habits.walkSpeed;
         if (m_task.rule->kind == BehaviourRule::Kind::Wander) {
             walkTowards(m_task.targetX, speed, dt);
         } else if (m_task.rule->kind == BehaviourRule::Kind::FollowCursor && world.cursor) {
@@ -311,7 +313,10 @@ void Companion::updateTask(float dt, const World& world)
     }
     m_posture = Posture::Standing;
     const Brain::Situation situation{
-        .energy = m_mood.energy(), .cursorAvailable = world.cursor.has_value() && world.cursorAwareness, .movementAllowed = true};
+        .energy = m_mood.energy() * (world.habits.night ? kNightEnergy : 1.0f),
+        .cursorAvailable = world.cursor.has_value() && world.cursorAwareness && world.habits.followCursor,
+        .movementAllowed = true,
+        .sleepAllowed = world.habits.naps};
     beginTask(m_brain.choose(situation, m_personality, m_random), world);
 }
 
@@ -490,6 +495,7 @@ void Companion::update(float dt, const World& world)
         m_effectTimer = 3.4f;
     }
     m_particles.advance(dt);
+    m_shadows = world.shadows;
 
     updateGaze(dt, world);
     updateAnimation(dt, world);
@@ -527,6 +533,7 @@ void Companion::render(Vec2 origin, Mesh& mesh)
     const bool held = m_body.mode() == BodyMode::Held;
     frame.groundHeight = held ? 1.0e6f : std::max(0.0f, (m_body.groundY() - lowest) / k);
     frame.groundScale = k;
+    frame.shadows = m_shadows;
     frame.swing = m_springs.angles();
     m_renderer.build(m_character->rig, m_pose, frame, mesh);
     m_particles.render(origin, extent(), mesh);

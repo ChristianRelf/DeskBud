@@ -15,6 +15,15 @@
 
 namespace deskbud {
 
+// How Buds behave when left to themselves.
+struct Habits {
+    float liveliness = 1.0f;  // Above 1 they idle for less time.
+    float walkSpeed = 1.0f;
+    bool followCursor = true;
+    bool naps = true;
+    bool night = false;       // Tires them as if they had been up all day.
+};
+
 // What a companion can perceive during one update.
 struct World {
     const DesktopSpace& desktop;
@@ -23,6 +32,8 @@ struct World {
     bool autonomy = true;
     bool cursorAwareness = true;
     bool particles = true;
+    Habits habits;
+    bool shadows = true;
     double time = 0.0;            // Monotonic seconds.
 };
 
@@ -143,6 +154,7 @@ private:
     float m_blinkTimer = 2.0f;
     float m_petTime = 0.0f;
     float m_effectTimer = 0.0f;
+    bool m_shadows = true;
     float m_heldTime = 0.0f;
 };
 

@@ -13,11 +13,14 @@ namespace deskbud {
 class ActiveBudsModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    Q_PROPERTY(int revision READ revision NOTIFY revised) // Grows with every change, for bindings that use find().
 public:
     using QAbstractListModel::QAbstractListModel;
 
     void update(const QList<QVariantMap>& buds);
     [[nodiscard]] int count() const { return static_cast<int>(m_buds.size()); }
+    [[nodiscard]] int revision() const { return m_revision; }
+    Q_INVOKABLE [[nodiscard]] QVariantMap find(const QString& budId) const; // The first Bud if there is no such id.
     Q_INVOKABLE [[nodiscard]] int countOf(const QString& characterId) const;
 
     [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : count(); }
@@ -26,9 +29,11 @@ public:
 
 Q_SIGNALS:
     void countChanged();
+    void revised();
 
 private:
     QList<QVariantMap> m_buds;
+    int m_revision = 0;
 };
 
 // Studio's view of the running desktop companion: its live state, and commands to change it.

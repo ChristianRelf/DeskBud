@@ -26,14 +26,14 @@ Rectangle {
                 id: segment
                 required property var modelData
                 readonly property bool current: modelData.value === root.source
-                height: 26
+                height: 30
                 leftPadding: 12
                 rightPadding: 12
                 text: modelData.label
                 onClicked: root.chosen(modelData.value)
-                contentItem: Label { text: segment.text; color: segment.current ? Theme.text : Theme.secondary; font.weight: segment.current ? Font.Medium : Font.Normal }
+                contentItem: TextLabel { text: segment.text; color: segment.current ? Theme.text : Theme.secondary; font.weight: segment.current ? Font.Medium : Font.Normal }
                 background: Rectangle {
-                    radius: 6
+                    radius: 8
                     color: segment.current ? Theme.dark ? "#33353c" : "#ffffff" : segment.hovered ? Theme.hover : "transparent"
                     border.width: segment.current && !Theme.dark ? 1 : 0
                     border.color: Theme.border

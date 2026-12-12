@@ -4,7 +4,7 @@ import QtQuick
 Rectangle {
     property Item control: parent
 
-    anchors.fill: control
+    anchors.fill: parent
     anchors.margins: -3
     radius: Theme.radius + 3
     color: "transparent"

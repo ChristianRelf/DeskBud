@@ -48,6 +48,7 @@ struct PlatformCapabilities {
     bool absolutePosition = false;  // Windows can be placed anywhere on the desktop.
     bool fullscreenDetection = false;
     bool launchAtStartup = false;
+    bool captureExclusion = false;  // Windows can be left out of screenshots and shared screens.
     QStringList limitations;        // Explanations to show the user.
 };
 
@@ -66,6 +67,7 @@ public:
     // Turns a window into a transparent overlay that never takes focus or appears in the taskbar.
     virtual void prepareOverlay(QWindow& window, bool alwaysOnTop) = 0;
     virtual void setAlwaysOnTop(QWindow& window, bool alwaysOnTop) = 0;
+    virtual void setExcludedFromCapture(QWindow& window, bool excluded) = 0;
     virtual void moveOverlay(QWindow& window, const QRect& geometry) = 0;
     [[nodiscard]] virtual std::unique_ptr<InputRegion> createInputRegion(QWindow& window, PointerHandler& handler) = 0;
 

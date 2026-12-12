@@ -23,7 +23,7 @@ RowLayout {
 
     spacing: 10
 
-    Label {
+    TextLabel {
         visible: root.label
         text: root.label
         color: Theme.secondary
@@ -68,10 +68,10 @@ RowLayout {
             border.color: Theme.dark ? "#ffffff" : "#b9bbc6"
             scale: slider.pressed ? 1.15 : slider.hovered ? 1.08 : 1
             Behavior on scale { NumberAnimation { duration: 80 } }
-            FocusRing { control: slider; anchors.fill: parent; radius: 10 }
+            FocusRing { control: slider; radius: 10 }
         }
     }
-    Label {
+    TextLabel {
         Layout.preferredWidth: root.valueWidth
         horizontalAlignment: Text.AlignRight
         text: (slider.value * root.displayFactor).toFixed(root.decimals) + root.suffix

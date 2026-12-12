@@ -8,6 +8,6 @@ ToolTip {
     padding: 7
     leftPadding: 9
     rightPadding: 9
-    contentItem: Label { text: tip.text; font.pixelSize: Theme.small }
+    contentItem: TextLabel { text: tip.text; font.pixelSize: Theme.small }
     background: Rectangle { radius: 6; color: Theme.elevated; border.color: Theme.border }
 }

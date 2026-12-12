@@ -3,19 +3,26 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import DeskBud.Backend
 
-Page {
+// One section at a time, chosen in the sidebar.
+ScrollPage {
     id: root
 
     readonly property var runtime: Studio.runtime
     readonly property var preferences: Studio.preferences
     readonly property var values: runtime.settings
+    readonly property var capabilities: runtime.capabilities
+    readonly property string section: Nav.settingsSection
 
-    maximumWidth: 760
+    maximumWidth: 720
+    onSectionChanged: { contentY = 0; change.restart() }
+    NumberAnimation { id: change; target: root.contentItem; property: "opacity"; from: Theme.animate ? 0.2 : 1; to: 1; duration: Theme.soft }
 
     component Flag: SettingRow {
         id: flag
         required property string key
-        enabled: root.runtime.connected
+        property bool supported: true
+        enabled: root.runtime.connected && supported
+        note: supported ? "" : qsTr("Not available on this system.")
         Toggle { checked: root.values[flag.key] === true; onToggled: root.runtime.setSetting(flag.key, checked); Accessible.name: flag.title }
     }
     component Amount: SettingRow {
@@ -25,7 +32,7 @@ Page {
         property real to: 2
         enabled: root.runtime.connected
         ValueSlider {
-            Layout.preferredWidth: 230
+            Layout.preferredWidth: 250
             source: root.values[amount.key] ?? 1
             from: amount.from
             to: amount.to
@@ -35,11 +42,26 @@ Page {
             onMoved: (value) => root.runtime.setSetting(amount.key, value)
         }
     }
+    component Options: SettingRow {
+        id: options
+        required property string key
+        property var choices
+        enabled: root.runtime.connected
+        Choice { model: options.choices; source: root.values[options.key]; onChosen: (value) => root.runtime.setSetting(options.key, value) }
+    }
+    component Section: Panel {
+        property string name
+        visible: root.section === name
+        spacing: 20
+    }
 
-    PageHeader { title: qsTr("Settings"); note: root.runtime.connected ? qsTr("Changes apply immediately.") : qsTr("DeskBud is not running, so only Studio's appearance can be changed.") }
+    PageHeader {
+        title: Nav.settingsSections.find(s => s.name === root.section).label
+        note: root.runtime.connected || root.section === "appearance" || root.section === "about" ? "" : qsTr("Start DeskBud to change these.")
+    }
 
-    Panel {
-        title: qsTr("Appearance")
+    Section {
+        name: "appearance"
         SettingRow {
             title: qsTr("Theme")
             Segments {
@@ -59,6 +81,8 @@ Page {
                 }
                 IconButton {
                     id: custom
+                    implicitHeight: 28
+                    implicitWidth: 30
                     iconName: "look"
                     hint: qsTr("Choose a colour")
                     active: !accents.model.some(c => Qt.colorEqual(c, root.preferences.accent))
@@ -66,81 +90,90 @@ Page {
                 }
             }
         }
+        SettingRow { title: qsTr("Animations"); note: qsTr("Soft movement in this window."); Toggle { checked: root.preferences.animations; onToggled: root.preferences.animations = checked } }
+        SettingRow { title: qsTr("Compact sidebar"); Toggle { checked: root.preferences.compactSidebar; onToggled: root.preferences.compactSidebar = checked } }
+        SettingRow {
+            title: qsTr("Open on")
+            Choice {
+                model: [{ label: qsTr("Home"), value: "home" }, { label: qsTr("My Buds"), value: "buds" }, { label: qsTr("Active Buds"), value: "active" }, { label: qsTr("Where I left off"), value: "last" }]
+                source: root.preferences.startPage
+                onChosen: (value) => root.preferences.startPage = value
+            }
+        }
         ColourPicker { id: picker; onPicked: (colour) => root.preferences.accent = colour }
     }
-    Panel {
-        title: qsTr("General")
+
+    Section {
+        name: "desktop"
         SettingRow {
             title: qsTr("Start with your computer")
-            note: root.runtime.connected && root.runtime.capabilities.launchAtStartup === false ? qsTr("Not available on this system.") : qsTr("Your Buds are there when you sign in.")
-            enabled: root.runtime.connected && root.runtime.capabilities.launchAtStartup === true
+            note: root.capabilities.launchAtStartup === false ? qsTr("Not available on this system.") : ""
+            enabled: root.runtime.connected && root.capabilities.launchAtStartup === true
             Toggle { checked: root.runtime.launchAtStartup; onToggled: root.runtime.command("launchAtStartup", { on: checked }) }
         }
-    }
-    Panel {
-        title: qsTr("Desktop")
         Flag { key: "desktop.alwaysOnTop"; title: qsTr("Stay above other windows") }
-        Flag { key: "desktop.clickThrough"; title: qsTr("Click-through"); note: qsTr("Clicks pass through Buds to whatever is behind them. Turn it off here, in the tray menu, or by starting DeskBud again.") }
-        Flag {
-            key: "desktop.hideInFullscreen"
-            title: qsTr("Step aside for full-screen apps")
-            note: root.runtime.connected && root.runtime.capabilities.fullscreenDetection === false ? qsTr("Not available on this system.") : qsTr("Buds leave a screen while a game or film fills it.")
-            enabled: root.runtime.connected && root.runtime.capabilities.fullscreenDetection === true
-        }
+        Flag { key: "desktop.clickThrough"; title: qsTr("Let clicks pass through"); note: qsTr("Opening DeskBud again also turns this off.") }
+        Flag { key: "desktop.mainMonitorOnly"; title: qsTr("Stay on the main screen") }
+        Flag { key: "desktop.hideInFullscreen"; title: qsTr("Step aside for full-screen apps"); supported: root.capabilities.fullscreenDetection !== false }
+        Flag { key: "desktop.hideInRecordings"; title: qsTr("Hide from screen sharing"); note: supported ? qsTr("You still see them. Screenshots, recordings and calls do not.") : qsTr("Not available on this system."); supported: root.capabilities.captureExclusion !== false }
+        Amount { key: "desktop.opacity"; title: qsTr("Opacity"); from: 0.2; to: 1 }
     }
-    Panel {
-        title: qsTr("Companions")
-        Flag { key: "companions.autonomousMovement"; title: qsTr("Wander and act on their own") }
-        Flag { key: "companions.cursorAwareness"; title: qsTr("Notice the pointer"); note: qsTr("Buds look at it, and sometimes follow it.") }
+
+    Section {
+        name: "behaviour"
+        Flag { id: wander; key: "companions.autonomousMovement"; title: qsTr("Act on their own") }
+        Amount { key: "companions.liveliness"; title: qsTr("Liveliness"); note: qsTr("How soon they find something new to do."); from: 0.25; to: 3; enabled: wander.enabled && root.values[wander.key] === true }
+        Amount { key: "companions.walkSpeed"; title: qsTr("Walking speed"); from: 0.4; to: 2.5; enabled: wander.enabled && root.values[wander.key] === true }
+        Flag { key: "companions.cursorAwareness"; title: qsTr("Look at the pointer") }
+        Flag { key: "companions.followCursor"; title: qsTr("Follow the pointer sometimes"); enabled: root.runtime.connected && root.values["companions.cursorAwareness"] === true }
+        Flag { key: "companions.naps"; title: qsTr("Take naps") }
+        Flag { key: "companions.sleepyAtNight"; title: qsTr("Get sleepy at night"); note: qsTr("Between 22:00 and 6:00."); enabled: root.runtime.connected && root.values["companions.naps"] === true }
         Amount { key: "companions.defaultScale"; title: qsTr("Size of new Buds"); from: 0.3; to: 3 }
     }
-    Panel {
-        title: qsTr("Physics")
+
+    Section {
+        name: "physics"
         Amount { key: "physics.gravity"; title: qsTr("Gravity"); from: 0.1; to: 3 }
         Amount { key: "physics.throwStrength"; title: qsTr("Throw strength"); to: 3 }
         Amount { key: "physics.bounce"; title: qsTr("Bounce"); to: 2.5 }
-        ActionButton {
-            text: qsTr("Reset physics")
-            enabled: root.runtime.connected && ["physics.gravity", "physics.throwStrength", "physics.bounce"].some(k => root.values[k] !== 1)
-            onClicked: for (const key of ["physics.gravity", "physics.throwStrength", "physics.bounce"]) root.runtime.setSetting(key, 1)
-        }
+        Amount { key: "physics.wobble"; title: qsTr("Wobble"); to: 2.5 }
     }
-    Panel {
-        title: qsTr("Performance")
+
+    Section {
+        name: "performance"
+        Options { key: "performance.frameLimit"; title: qsTr("Frame rate in motion"); choices: [{ label: qsTr("Match the display"), value: 0 }, { label: "120", value: 120 }, { label: "60", value: 60 }, { label: "30", value: 30 }] }
+        Options { key: "performance.restingFrameRate"; title: qsTr("Frame rate at rest"); choices: [{ label: "12", value: 12 }, { label: "24", value: 24 }, { label: "30", value: 30 }, { label: "60", value: 60 }] }
+        Flag { key: "performance.batterySaver"; title: qsTr("Save battery") }
+        Flag { key: "performance.particles"; title: qsTr("Hearts, dust and sparkles") }
+        Flag { key: "companions.shadows"; title: qsTr("Shadows") }
+        Flag { key: "performance.reducedMotion"; title: qsTr("Reduced motion"); note: qsTr("No wobbling, squashing or particles.") }
+        Flag { key: "performance.hardwareAcceleration"; title: qsTr("Use the graphics card"); note: qsTr("Applies the next time DeskBud starts.") }
         SettingRow {
-            title: qsTr("Frame rate limit")
-            note: qsTr("Resting Buds always use far fewer frames.")
-            enabled: root.runtime.connected
-            Choice {
-                model: [{ label: qsTr("Match the display"), value: 0 }, { label: "120", value: 120 }, { label: "60", value: 60 }, { label: "30", value: 30 }]
-                source: root.values["performance.frameLimit"]
-                onChosen: (value) => root.runtime.setSetting("performance.frameLimit", value)
-            }
+            visible: root.runtime.connected && root.runtime.usage.cpu !== undefined
+            title: qsTr("In use now")
+            TextLabel { color: Theme.secondary; font.features: { "tnum": 1 } text: qsTr("%1% processor, %2 MB memory").arg((root.runtime.usage.cpu ?? 0).toFixed(1)).arg(root.runtime.usage.memory ?? 0) }
         }
-        Flag { key: "performance.particles"; title: qsTr("Particles"); note: qsTr("Hearts, dust and other small effects.") }
-        Flag { key: "performance.reducedMotion"; title: qsTr("Reduced motion"); note: qsTr("Gentler movement without big jumps or squashing.") }
-        Flag { key: "performance.batterySaver"; title: qsTr("Save battery"); note: qsTr("Fewer frames while your computer runs on battery.") }
-        Flag { key: "performance.hardwareAcceleration"; title: qsTr("Use the graphics card"); note: qsTr("Takes effect the next time DeskBud starts.") }
     }
-    Panel {
-        title: qsTr("Privacy")
-        Label {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            color: Theme.secondary
-            lineHeight: 1.25
-            text: qsTr("DeskBud works entirely on this computer. There is no account, no telemetry and no internet connection. Your Buds, settings and logs are in one folder.")
-        }
+
+    Section {
+        name: "about"
+        TextLabel { Layout.fillWidth: true; wrapMode: Text.WordWrap; lineHeight: 1.3; text: qsTr("DeskBud works entirely on this computer. No account, no telemetry, no internet connection.") }
         SettingRow { title: qsTr("Your data"); note: root.preferences.dataPath; ActionButton { text: qsTr("Open folder"); iconName: "folder"; onClicked: root.preferences.openDataFolder() } }
-    }
-    Panel {
-        title: qsTr("About")
-        SettingRow { title: "DeskBud"; Label { text: Studio.version; color: Theme.secondary } }
-        SettingRow { title: "Qt"; Label { text: Studio.qtVersion; color: Theme.secondary } }
-        SettingRow { title: qsTr("Typeface"); Label { text: qsTr("Inter, SIL Open Font License"); color: Theme.secondary } }
+        SettingRow { title: qsTr("Version"); TextLabel { text: Studio.version + "  ·  Qt " + Studio.qtVersion; color: Theme.secondary } }
+        SettingRow { title: qsTr("Typeface"); TextLabel { text: qsTr("Inter, SIL Open Font License"); color: Theme.secondary } }
         Repeater {
-            model: root.runtime.capabilities.limitations ?? []
-            Label { required property string modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData; color: Theme.secondary; font.pixelSize: Theme.small }
+            model: root.capabilities.limitations ?? []
+            TextLabel { required property string modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData; color: Theme.secondary; font.pixelSize: Theme.small }
+        }
+        ActionButton {
+            text: qsTr("Reset all settings")
+            kind: ActionButton.Danger
+            enabled: root.runtime.connected
+            onClicked: question.ask(qsTr("Reset all settings?"), qsTr("Your Buds stay as they are."), [
+                { text: qsTr("Cancel"), kind: ActionButton.Ghost },
+                { text: qsTr("Reset"), kind: ActionButton.Danger, act: () => root.runtime.command("resetSettings") }
+            ])
         }
     }
+    MessageBox { id: question }
 }

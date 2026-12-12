@@ -12,7 +12,7 @@ A character is a folder of JSON files. Bub, in `resources/characters/bub`, uses 
 | `personality.json` | no | Trait values |
 | `behaviours/default.json` | no | What the character does on its own |
 
-Put a character folder in the `characters` folder of the DeskBud data directory (`%LOCALAPPDATA%\DeskBud\characters` on Windows) and restart DeskBud. It then appears under **Spawn Bud** in the tray menu. If something is wrong, DeskBud reports every problem in the first faulty file, with the location of each one.
+The easiest way to make a character is the Character Editor in DeskBud Studio, which reads and writes this format. To add one by hand, put its folder in the `characters` folder of the DeskBud data directory (`%LOCALAPPDATA%\DeskBud\characters` on Windows) and restart DeskBud. It then appears under **Spawn Bud** in the tray menu. If something is wrong, DeskBud reports every problem in the first faulty file, with the location of each one.
 
 Characters contain data only. They cannot run code.
 
@@ -30,6 +30,8 @@ Distances are in rig units: one unit is one pixel at 100% size. The origin is th
 
 ## rig.json
 
+`palette` names the main colours: `"palette": { "body": "#ffffff", "cheeks": "#ff9db4" }`. Wherever a colour is expected you can write `"$body"`, or multiply terms to derive a shade, as in `"$body*#ddd7ea"`. Studio shows the palette as the character's colours, so one change recolours every part that uses it.
+
 `size` is the resting width and height. `components` (1 to 256) are drawn from low to high `order`.
 
 | Field | Meaning |
@@ -38,6 +40,7 @@ Distances are in rig units: one unit is one pixel at 100% size. The origin is th
 | `parent` | Component it is attached to |
 | `position`, `rotation`, `scale`, `opacity` | Resting transform, relative to the parent |
 | `order` | Draw order |
+| `hidden` | `true` leaves the component and everything attached to it out |
 | `look` | `[x, y]` offset when the character looks fully right and down |
 | `interactive` | Counts as part of the clickable silhouette |
 | `groundFade` | Stays on the floor, fading out by this height; used for shadows |

@@ -35,6 +35,7 @@ struct PhysicsTuning {
     float gravity = 1.0f;
     float throwStrength = 1.0f;
     float bounce = 1.0f;
+    float wobble = 1.0f;
     bool secondaryMotion = true;
 };
 
@@ -115,6 +116,7 @@ private:
     bool m_asleep = false;
     Vec2 m_acceleration;
     Vec2 m_frameAcceleration;
+    float m_wobble = 1.0f;
 
     Vec2 m_grabTarget;
     Vec2 m_anchor;

@@ -74,7 +74,7 @@ QImage dragSheet(const CharacterPtr& character)
     int shot = 0;
     for (int frame = 0; shot < columns * rows; ++frame) {
         const double time = frame / 60.0;
-        World world{desktop, cursor, {}, false, true, true, time};
+        World world{.desktop = desktop, .cursor = cursor, .autonomy = false, .time = time};
         // Pick up by the head, lift, swing left and right, then throw.
         if (frame == 60) bud.pointerPressed(cursor, world);
         if (frame > 60 && frame <= 100) cursor.y -= 12.0f;

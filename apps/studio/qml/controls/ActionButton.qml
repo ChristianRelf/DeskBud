@@ -10,8 +10,8 @@ Button {
     readonly property color contentColour: kind === ActionButton.Primary ? Theme.onAccent : kind === ActionButton.Danger ? Theme.error : Theme.text
 
     implicitHeight: Theme.controlHeight
-    leftPadding: iconName ? 10 : 14
-    rightPadding: 14
+    leftPadding: iconName ? 11 : 16
+    rightPadding: 16
     topPadding: 0
     bottomPadding: 0
     opacity: enabled ? 1 : 0.42
@@ -27,10 +27,10 @@ Button {
                 visible: button.iconName
                 anchors.verticalCenter: parent.verticalCenter
                 name: button.iconName
-                size: 16
+                size: 20
                 colour: button.contentColour
             }
-            Label { text: button.text; color: button.contentColour; font.weight: Font.Medium }
+            TextLabel { anchors.verticalCenter: parent.verticalCenter; text: button.text; color: button.contentColour; font.weight: Font.Medium }
         }
     }
     background: Rectangle {
@@ -43,9 +43,10 @@ Button {
             anchors.fill: parent
             radius: parent.radius
             color: button.down ? Theme.pressed : button.hovered && button.kind !== ActionButton.Primary ? Theme.hover : "transparent"
+            Behavior on color { ColorAnimation { duration: Theme.quick } }
         }
         FocusRing { control: button }
     }
-    scale: down ? 0.98 : 1
-    Behavior on scale { NumberAnimation { duration: 70 } }
+    scale: down ? 0.96 : 1
+    Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutBack } }
 }

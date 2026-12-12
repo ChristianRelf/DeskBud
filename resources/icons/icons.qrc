@@ -42,5 +42,9 @@
     <file>undo.svg</file>
     <file>wake.svg</file>
     <file>warning.svg</file>
+    <file>sidebar.svg</file>
+    <file>dice.svg</file>
+    <file>picture.svg</file>
+    <file>gravity.svg</file>
   </qresource>
 </RCC>

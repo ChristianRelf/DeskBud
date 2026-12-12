@@ -48,6 +48,20 @@ private Q_SLOTS:
         QCOMPARE(settings.gravity, 2.0);
     }
 
+    void everySettingRoundTripsThroughJson()
+    {
+        Settings changed;
+        // The lowest allowed value of each number and the opposite of each switch.
+        Settings::forEach(changed, [](const char*, auto& field, double min, double) {
+            if constexpr (std::is_same_v<std::remove_cvref_t<decltype(field)>, bool>) field = !field;
+            else field = static_cast<std::remove_cvref_t<decltype(field)>>(min);
+        });
+        Settings restored;
+        const QJsonObject json = changed.toJson();
+        for (auto it = json.begin(); it != json.end(); ++it) QVERIFY2(restored.assign(it.key(), it.value()), qPrintable(it.key()));
+        QCOMPARE(restored, changed);
+    }
+
     void companionsKeepOrderAndValues()
     {
         auto db = Database::open(u":memory:"_s);

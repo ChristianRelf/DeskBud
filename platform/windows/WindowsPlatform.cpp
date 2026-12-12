@@ -135,7 +135,7 @@ void CALLBACK WindowsPlatform::foregroundHook(HWINEVENTHOOK, DWORD, HWND, LONG, 
 
 PlatformCapabilities WindowsPlatform::capabilities() const
 {
-    return {.globalCursor = true, .absolutePosition = true, .fullscreenDetection = true, .launchAtStartup = true, .limitations = {}};
+    return {.globalCursor = true, .absolutePosition = true, .fullscreenDetection = true, .launchAtStartup = true, .captureExclusion = true, .limitations = {}};
 }
 
 std::vector<Monitor> WindowsPlatform::monitors() const
@@ -160,6 +160,11 @@ void WindowsPlatform::prepareOverlay(QWindow& window, bool alwaysOnTop)
     const BOOL on = TRUE;
     DwmSetWindowAttribute(handle, DWMWA_TRANSITIONS_FORCEDISABLED, &on, sizeof(on));
     DwmSetWindowAttribute(handle, DWMWA_EXCLUDED_FROM_PEEK, &on, sizeof(on));
+}
+
+void WindowsPlatform::setExcludedFromCapture(QWindow& window, bool excluded)
+{
+    SetWindowDisplayAffinity(handleOf(window), excluded ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
 void WindowsPlatform::setAlwaysOnTop(QWindow& window, bool alwaysOnTop)

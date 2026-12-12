@@ -31,6 +31,7 @@ QString runtimeProgram()
 void ActiveBudsModel::update(const QList<QVariantMap>& buds)
 {
     const auto idOf = [](const QVariantMap& bud) { return bud.value(u"id"_s); };
+    if (buds == m_buds) return;
     const qsizetype before = m_buds.size();
     for (qsizetype i = m_buds.size() - 1; i >= 0; --i) {
         if (std::ranges::find(buds, idOf(m_buds[i]), idOf) != buds.end()) continue;
@@ -50,6 +51,14 @@ void ActiveBudsModel::update(const QList<QVariantMap>& buds)
         }
     }
     if (m_buds.size() != before) Q_EMIT countChanged();
+    ++m_revision;
+    Q_EMIT revised();
+}
+
+QVariantMap ActiveBudsModel::find(const QString& budId) const
+{
+    const auto it = std::ranges::find_if(m_buds, [&](const QVariantMap& b) { return b.value(u"id"_s) == budId; });
+    return it != m_buds.end() ? *it : m_buds.value(0);
 }
 
 int ActiveBudsModel::countOf(const QString& characterId) const
@@ -131,7 +140,11 @@ void RuntimeLink::receive(const QJsonObject& message)
         const bool wasConnected = isConnected();
         m_state = message;
         QList<QVariantMap> buds;
-        for (const QJsonValue& bud : message.value("buds"_L1).toArray()) buds.append(bud.toObject().toVariantMap());
+        for (const QJsonValue& bud : message.value("buds"_L1).toArray()) {
+            QVariantMap row = bud.toObject().toVariantMap();
+            if (row.value(u"emotion"_s).toString() == u"neutral") row[u"emotion"_s] = tr("calm");
+            buds.append(row);
+        }
         m_buds.update(buds);
         Q_EMIT stateChanged();
         if (!wasConnected) {

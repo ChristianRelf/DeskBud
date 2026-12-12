@@ -96,6 +96,8 @@ void LinuxPlatform::prepareOverlay(QWindow& window, bool alwaysOnTop)
     window.setFlags(flags);
 }
 
+void LinuxPlatform::setExcludedFromCapture(QWindow&, bool) { } // Neither X11 nor Wayland lets a window ask for this.
+
 void LinuxPlatform::setAlwaysOnTop(QWindow& window, bool alwaysOnTop)
 {
     window.setFlag(Qt::WindowStaysOnTopHint, alwaysOnTop);

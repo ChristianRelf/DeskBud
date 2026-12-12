@@ -4,6 +4,8 @@
 #include "Preferences.h"
 #include "RuntimeLink.h"
 
+#include <QUrl>
+
 namespace deskbud {
 
 // What QML sees as the `Studio` singleton: the backend objects, and navigation requested from outside.
@@ -25,7 +27,10 @@ public:
     [[nodiscard]] QString version() const;
     [[nodiscard]] QString qtVersion() const { return QString::fromLatin1(qVersion()); }
 
+    Q_INVOKABLE void reportPicture(bool saved, const QUrl& file) { Q_EMIT pictureSaved(saved, file.toLocalFile()); }
+
 Q_SIGNALS:
+    void pictureSaved(bool saved, const QString& path);
     void pageRequested(const QString& page); // From another launch, e.g. "settings" or "edit:<character id>".
 
 private:

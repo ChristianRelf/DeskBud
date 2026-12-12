@@ -33,10 +33,15 @@ QtObject {
     readonly property color stageTop: dark ? "#2b2c36" : "#eceaf6"
     readonly property color stageBottom: dark ? "#212229" : "#dddbea"
 
-    readonly property int radius: 8
-    readonly property int radiusLarge: 12
-    readonly property int controlHeight: 32
-    readonly property int quick: 110
+    readonly property int radius: 10
+    readonly property int radiusLarge: 16
+    readonly property int controlHeight: 36
+    readonly property int icon: 22
+
+    // Motion. Zero when the user prefers a still interface.
+    readonly property bool animate: Studio.preferences.animations
+    readonly property int quick: animate ? 130 : 0
+    readonly property int soft: animate ? 260 : 0
 
     readonly property int caption: 11
     readonly property int small: 12

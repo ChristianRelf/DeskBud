@@ -8,22 +8,23 @@ ApplicationWindow {
 
     readonly property var runtime: Studio.runtime
     readonly property var editor: Studio.editor
-    property string page: "home"
     property bool closing: false
+    // The sidebar gives way on its own when the window is narrow.
+    readonly property bool narrow: width < 900
 
-    function show(destination) {
-        if (destination.startsWith("edit:")) edit(destination.slice(5))
-        else page = destination
-    }
     // Opens a character once any unsaved work has been dealt with.
     function edit(characterId) {
-        page = "editor"
+        Nav.page = "editor"
         if (editor.open && editor.characterId === characterId) return
         settleChanges(() => editor.openCharacter(characterId))
     }
-    function createBud() {
-        page = "editor"
-        settleChanges(() => editor.createNew())
+    function createBud(surprise) {
+        Nav.editorTab = "look"
+        Nav.page = "editor"
+        settleChanges(() => {
+            editor.createNew()
+            if (surprise) Ideas.surprise(editor)
+        })
     }
     function settleChanges(next) {
         if (!editor.unsaved) return next()
@@ -39,18 +40,21 @@ ApplicationWindow {
     }
     function spawn(characterId, name) {
         runtime.command("spawn", { character: characterId })
-        toast.show(qsTr("%1 is on the way").arg(name), qsTr("Look at the middle of your main screen."))
+        toast.show(qsTr("%1 is on the way").arg(name))
     }
 
     width: 1180
     height: 760
-    minimumWidth: 980
-    minimumHeight: 620
+    minimumWidth: 640
+    minimumHeight: 520
     visible: true
-    title: editor.open && page === "editor" ? editor.details.name + (editor.unsaved ? " •" : "") + " – DeskBud Studio" : "DeskBud Studio"
+    title: editor.open && Nav.page === "editor" ? editor.details.name + (editor.unsaved ? " •" : "") + " – DeskBud Studio" : "DeskBud Studio"
     color: Theme.background
+    Behavior on color { ColorAnimation { duration: Theme.soft } }
 
     Component.onCompleted: {
+        const start = Studio.preferences.startPage
+        Nav.page = start === "last" ? Studio.preferences.lastPage : start
         const last = Studio.preferences.windowGeometry()
         if (last.width < minimumWidth) return
         // A monitor may have been unplugged since.
@@ -66,12 +70,25 @@ ApplicationWindow {
             settleChanges(() => { closing = true; window.close() })
             return
         }
+        Studio.preferences.lastPage = Nav.page
         if (visibility === Window.Windowed) Studio.preferences.rememberWindow(Qt.rect(x, y, width, height))
     }
 
     Connections {
         target: Studio
-        function onPageRequested(page) { window.show(page) }
+        function onPageRequested(page) { Nav.open(page) }
+        function onPictureSaved(saved, path) {
+            if (saved) toast.show(qsTr("Picture saved"), path)
+            else toast.show(qsTr("The picture was not saved"), path, { problem: true })
+        }
+    }
+    Connections {
+        target: Nav
+        function onEditRequested(characterId) { window.edit(characterId) }
+        function onCreateRequested(surprise) { window.createBud(surprise) }
+        function onSaveRequested() { window.save() }
+        function onSpawnRequested(characterId, name) { window.spawn(characterId, name) }
+        function onSearchRequested() { search.open() }
     }
     Connections {
         target: Studio.runtime
@@ -93,23 +110,31 @@ ApplicationWindow {
         }
     }
 
-    Shortcut { sequences: [StandardKey.Save]; enabled: window.page === "editor" && window.editor.open; onActivated: window.save() }
-    Shortcut { sequences: [StandardKey.Undo]; enabled: window.page === "editor" && window.editor.canUndo; onActivated: window.editor.undo() }
-    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; enabled: window.page === "editor" && window.editor.canRedo; onActivated: window.editor.redo() }
-    Shortcut { sequences: [StandardKey.New]; onActivated: window.createBud() }
-    Shortcut { sequences: [StandardKey.Preferences, "Ctrl+,"]; onActivated: window.page = "settings" }
+    Shortcut { sequences: [StandardKey.Save]; enabled: Nav.page === "editor" && window.editor.open; onActivated: window.save() }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: Nav.page === "editor" && window.editor.canUndo; onActivated: window.editor.undo() }
+    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; enabled: Nav.page === "editor" && window.editor.canRedo; onActivated: window.editor.redo() }
+    Shortcut { sequences: [StandardKey.New]; onActivated: window.createBud(false) }
+    Shortcut { sequences: [StandardKey.Preferences, "Ctrl+,"]; onActivated: Nav.page = "settings" }
+    Shortcut { sequence: "Ctrl+K"; onActivated: search.opened ? search.close() : search.open() }
+    Shortcut { sequence: "Ctrl+B"; onActivated: sidebar.toggle() }
 
     RowLayout {
         anchors.fill: parent
         spacing: 0
 
         Sidebar {
+            id: sidebar
+            // Opened by hand in a narrow window; forgotten once there is room again.
+            property bool expanded: false
+            function toggle() {
+                if (window.narrow) expanded = !expanded
+                else Studio.preferences.compactSidebar = !Studio.preferences.compactSidebar
+            }
+            Connections { target: window; function onNarrowChanged() { sidebar.expanded = false } }
+            compact: window.narrow ? !expanded : Studio.preferences.compactSidebar
             Layout.fillHeight: true
-            Layout.preferredWidth: 212
-            page: window.page
-            onSelected: (page) => window.page = page
+            onCompactToggled: toggle()
         }
-        Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.border }
 
         Item {
             Layout.fillWidth: true
@@ -117,25 +142,39 @@ ApplicationWindow {
 
             // Pages are created when first opened, and only the visible one runs its previews.
             component PageLoader: Loader {
+                id: loader
                 required property string name
+                readonly property bool current: Nav.page === name
                 property bool opened: false
-                readonly property bool current: window.page === name
-                onCurrentChanged: if (current) opened = true
-                Component.onCompleted: if (current) opened = true
-                anchors.fill: parent
+                property real shift: 0
+                function enter() {
+                    opened = true
+                    arrival.restart()
+                }
+                onCurrentChanged: if (current) enter()
+                Component.onCompleted: if (current) enter()
+                width: parent.width
+                height: parent.height
+                y: shift
                 active: opened
                 visible: current
+                ParallelAnimation {
+                    id: arrival
+                    NumberAnimation { target: loader; property: "opacity"; from: Theme.animate ? 0 : 1; to: 1; duration: Theme.soft; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: loader; property: "shift"; from: Theme.animate ? 14 : 0; to: 0; duration: Theme.soft; easing.type: Easing.OutCubic }
+                }
             }
-            PageLoader { name: "home"; sourceComponent: HomePage { onNavigate: (page) => window.show(page); onCreateRequested: window.createBud(); onSpawnRequested: (id, name) => window.spawn(id, name) } }
-            PageLoader { name: "buds"; sourceComponent: BudsPage { onNavigate: (page) => window.show(page); onCreateRequested: window.createBud(); onSpawnRequested: (id, name) => window.spawn(id, name) } }
-            PageLoader { name: "active"; sourceComponent: ActivePage { onNavigate: (page) => window.show(page); onSpawnRequested: (id, name) => window.spawn(id, name) } }
+            PageLoader { name: "home"; sourceComponent: HomePage { } }
+            PageLoader { name: "buds"; sourceComponent: BudsPage { } }
+            PageLoader { name: "active"; sourceComponent: ActivePage { } }
             PageLoader { name: "settings"; sourceComponent: SettingsPage { } }
-            PageLoader { name: "editor"; sourceComponent: EditorPage { onNavigate: (page) => window.show(page); onCreateRequested: window.createBud(); onSaveRequested: window.save(); onSpawnRequested: (id, name) => window.spawn(id, name) } }
+            PageLoader { name: "editor"; sourceComponent: EditorPage { } }
 
             Toast { id: toast }
         }
     }
 
+    CommandPalette { id: search }
     MessageBox { id: question }
     MessageBox {
         id: saveAs

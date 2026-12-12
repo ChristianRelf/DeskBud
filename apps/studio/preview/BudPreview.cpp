@@ -20,6 +20,7 @@ constexpr int kHiddenMs = 300; // How soon a preview notices that it can be seen
 
 BudPreview::BudPreview(QQuickItem* parent) : CompanionItem(parent)
 {
+    setClip(true); // Ears and particles stay on the stage.
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &BudPreview::tick);
@@ -35,7 +36,10 @@ void BudPreview::setCharacter(const CharacterHandle& character)
     m_character = character;
     if (!character.isValid()) m_companion.reset();
     else if (sameBud) m_companion->adopt(character.character);
-    else m_companion.reset(new Companion(character.character, {.relativeX = 0.5f}, QRandomGenerator::global()->generate()));
+    else {
+        m_companion = std::make_unique<Companion>(character.character, CompanionState{}, QRandomGenerator::global()->generate());
+        m_placed = false;
+    }
     if (m_companion && m_asleep && !sameBud) m_companion->sleep();
     layoutStage();
     Q_EMIT characterChanged();
@@ -73,15 +77,16 @@ void BudPreview::layoutStage()
     const float fitted = std::min(floor / tall, w / std::max(rig.width, rig.reach * 1.6f) / 1.25f);
     const float scale = std::max(0.05f, m_zoom > 0.0 ? static_cast<float>(m_zoom) * ratio : fitted);
 
-    const bool first = m_stage.isEmpty();
-    m_stage = DesktopSpace({{.id = QStringLiteral("stage"), .bounds = {0, 0, w, h}, .workArea = {0, 0, w, floor}, .scale = 1.0f, .refreshRate = 60.0f, .primary = true}});
-    if (first || m_companion->body().mode() != BodyMode::Held) {
-        // Standing Buds keep their place along the floor as the stage changes size.
-        CompanionState state = first ? m_companion->state() : m_companion->snapshot(m_stage);
-        const float x = first ? state.relativeX * w : m_companion->centre().x;
-        m_companion->setScale(scale);
-        if (first || m_companion->body().mode() == BodyMode::Grounded) m_companion->dropFrom({std::clamp(x, w * 0.1f, w * 0.9f), floor - 1.0f}, m_stage);
-    }
+    const float widthBefore = std::exchange(m_stageWidth, w);
+    // The body stops a little before the edges, so that arms and ears are not cut off.
+    const float side = std::min(rig.width * scale * 0.22f, w * 0.2f);
+    m_stage = DesktopSpace({{.id = QStringLiteral("stage"), .bounds = {side, 0, w - side, h}, .workArea = {side, 0, w - side, floor}, .scale = 1.0f, .refreshRate = 60.0f, .primary = true}});
+    // A standing Bud keeps its place along the floor as the stage changes size.
+    const float x = m_placed ? m_companion->centre().x * w / widthBefore : w * 0.5f;
+    m_companion->setScale(scale);
+    const bool moved = m_companion->body().mode() == BodyMode::Grounded || widthBefore != w;
+    if (!m_placed || moved) m_companion->dropFrom({std::clamp(x, w * 0.1f, w * 0.9f), floor - 1.0f}, m_stage);
+    m_placed = true;
     m_last = monotonicSeconds();
     m_timer.start(0);
 }

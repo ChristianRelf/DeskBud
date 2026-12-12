@@ -81,6 +81,41 @@ private Q_SLOTS:
         qInfo().noquote() << loaded.error().message.section(u'\n', 0, 0);
     }
 
+    void paletteColoursReachTheArtwork()
+    {
+        auto files = readCharacterFiles(test::bubDirectory());
+        QVERIFY(files);
+        const auto before = loadCharacter(*files);
+        QJsonObject rig = files->document(u"rig.json"_s);
+        QJsonObject palette = rig["palette"_L1].toObject();
+        QVERIFY(palette.contains("body"_L1));
+        palette["body"_L1] = "#ff0000";
+        rig["palette"_L1] = palette;
+        files->documents[u"rig.json"_s] = rig;
+        const auto after = loadCharacter(*files);
+        QVERIFY(before && after);
+        QCOMPARE((*before)->rig.nodes.size(), (*after)->rig.nodes.size());
+
+        palette.remove("body"_L1); // Colours that name it can no longer be resolved.
+        rig["palette"_L1] = palette;
+        files->documents[u"rig.json"_s] = rig;
+        QVERIFY(!loadCharacter(*files));
+    }
+
+    void savedCharactersReadBackUnchanged()
+    {
+        QTemporaryDir directory;
+        const auto files = readCharacterFiles(test::bubDirectory());
+        QVERIFY(files);
+        const QString target = directory.filePath(u"characters/copy"_s);
+        QVERIFY(writeCharacterFiles(*files, target, directory.filePath(u"staging"_s)));
+        QVERIFY(writeCharacterFiles(*files, target, directory.filePath(u"staging"_s))); // Replaces the first.
+        const auto again = readCharacterFiles(target);
+        QVERIFY(again);
+        QVERIFY(*files == *again);
+        QVERIFY(QDir(directory.filePath(u"staging"_s)).isEmpty());
+    }
+
     void missingFolderIsAnError() { QVERIFY(!loadCharacter(u"Z:/definitely/not/here"_s)); }
 
     void librarySharesDefinitionsAndSkipsBrokenOnes()

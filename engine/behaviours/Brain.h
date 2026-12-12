@@ -36,6 +36,7 @@ public:
         float energy = 1.0f;
         bool cursorAvailable = false;
         bool movementAllowed = true;
+        bool sleepAllowed = true;
     };
 
     struct Decision {

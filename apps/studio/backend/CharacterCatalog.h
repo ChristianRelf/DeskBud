@@ -1,10 +1,13 @@
 #pragma once
 
 #include "CharacterHandle.h"
+#include "assets/CharacterFiles.h"
 #include "assets/CharacterLibrary.h"
 #include "persistence/DataDirectory.h"
 
 #include <QAbstractListModel>
+#include <QSortFilterProxyModel>
+#include <QtQml/qqmlregistration.h>
 
 namespace deskbud {
 
@@ -23,6 +26,8 @@ public:
 
     Q_INVOKABLE void refresh(const QString& changedId = {});
     Q_INVOKABLE [[nodiscard]] deskbud::CharacterHandle character(const QString& id) const;
+    Q_INVOKABLE [[nodiscard]] QVariantMap entry(int row) const; // { id, name, valid }
+    Q_INVOKABLE [[nodiscard]] QString nameOf(const QString& id) const;
     // What the Interact menu offers, as a list of { slot, label }.
     Q_INVOKABLE [[nodiscard]] QVariantList actions(const QString& id) const;
     Q_INVOKABLE QString duplicate(const QString& id); // Returns the new id, or nothing on failure.
@@ -53,6 +58,34 @@ private:
     DataDirectory m_data;
     CharacterLibrary m_library;
     std::vector<Item> m_items;
+};
+
+// The catalogue narrowed down by a search.
+class CharacterFilter : public QSortFilterProxyModel {
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
+    Q_PROPERTY(bool ownOnly READ ownOnly WRITE setOwnOnly NOTIFY textChanged)
+    Q_PROPERTY(int count READ count NOTIFY countChanged)
+public:
+    explicit CharacterFilter(QObject* parent = nullptr);
+
+    [[nodiscard]] QString text() const { return m_text; }
+    void setText(const QString& text);
+    [[nodiscard]] bool ownOnly() const { return m_ownOnly; }
+    void setOwnOnly(bool ownOnly);
+    [[nodiscard]] int count() const { return rowCount(); }
+
+Q_SIGNALS:
+    void textChanged();
+    void countChanged();
+
+protected:
+    [[nodiscard]] bool filterAcceptsRow(int row, const QModelIndex& parent) const override;
+
+private:
+    QString m_text;
+    bool m_ownOnly = false;
 };
 
 } // namespace deskbud

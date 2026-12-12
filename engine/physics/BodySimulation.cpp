@@ -158,6 +158,7 @@ void BodySimulation::advance(float dt, const DesktopSpace& desktop, const Physic
 
 void BodySimulation::step(const DesktopSpace& desktop, const PhysicsTuning& tuning)
 {
+    m_wobble = tuning.wobble;
     const Vec2 velocityBefore = m_current.velocity;
     switch (m_mode) {
     case BodyMode::Held: stepHeld(); break;
@@ -274,7 +275,7 @@ void BodySimulation::stepAirborne(const DesktopSpace& desktop, const PhysicsTuni
     const float speed = velocity.y / k;
     m_current.position.y = m_groundY - verticalExtent();
     const float bounce = std::min(0.85f, m_settings.bounciness * tuning.bounce);
-    m_current.squashSpeed -= std::min(speed * m_settings.impactSquash, 13.0f);
+    m_current.squashSpeed -= std::min(speed * m_settings.impactSquash * m_wobble, 13.0f);
     // Ground friction converts sideways speed into a roll.
     m_current.spin = lerp(m_current.spin, velocity.x / (m_settings.halfHeight * k), 0.35f);
     velocity.x *= 0.78f;
@@ -330,7 +331,7 @@ void BodySimulation::stepJelly(Vec2 acceleration)
         m_current.squash = std::clamp(m_current.squash, -m_settings.maxSquash, m_settings.maxSquash);
         m_current.squashSpeed = 0.0f;
     }
-    const float push = m_mode == BodyMode::Grounded ? std::clamp(acceleration.x * m_settings.lean, -0.2f, 0.2f) : 0.0f;
+    const float push = m_mode == BodyMode::Grounded ? std::clamp(acceleration.x * m_settings.lean * m_wobble, -0.2f, 0.2f) : 0.0f;
     springTowards(m_current.lean, m_current.leanSpeed, push, m_settings.jellyFrequency, m_settings.jellyDamping, kStep);
 }
 

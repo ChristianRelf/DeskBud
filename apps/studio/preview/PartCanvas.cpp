@@ -58,6 +58,7 @@ void PartCanvas::build(const Affine& root, Vec2 ground)
     RigFrame frame;
     frame.root = root;
     frame.ground = ground;
+    frame.shadows = !m_fitArtwork; // A small picture shows the Bud alone.
     frame.groundScale = root.meanScale();
     m_renderer.build(rig, m_pose, frame, mesh());
 }
@@ -75,7 +76,7 @@ void PartCanvas::rebuild()
             Rect box{1e9f, 1e9f, -1e9f, -1e9f};
             for (const Vertex& v : mesh().vertices) box = {std::min(box.left, v.x), std::min(box.top, v.y), std::max(box.right, v.x), std::max(box.bottom, v.y)};
             if (box.width() > 0.0f && box.height() > 0.0f) {
-                const float scale = std::min({w / box.width(), h / box.height(), 2.2f * ratio}) * 0.86f;
+                const float scale = std::min({w / box.width(), h / box.height(), static_cast<float>(m_maximumScale) * ratio}) * 0.86f;
                 const Vec2 offset = Vec2{w, h} * 0.5f - box.centre() * scale;
                 build(Affine::translation(offset) * Affine::scaling(scale, scale), {});
             }
@@ -118,8 +119,8 @@ void PartCanvas::markPart(const QString& part, float strength)
     // Parts without artwork, such as the pivot that moves the whole face, get a cross.
     const Vec2 origin = m_renderer.nodeTransform(index).map({});
     const float arm = 7.0f * pixelRatio();
-    for (const Vec2 d : {Vec2{arm, 0}, Vec2{0, arm}}) {
-        const std::array<Vec2, 2> line{origin - d, origin + d};
+    for (const Vec2 reach : {Vec2{arm, 0}, Vec2{0, arm}}) {
+        const std::array<Vec2, 2> line{origin - reach, origin + reach};
         m_tessellator.drawLine(line, false, 2.0f * pixelRatio(), colour, mesh());
     }
 }

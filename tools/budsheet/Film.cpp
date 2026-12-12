@@ -31,8 +31,10 @@ struct Cue {
     Kind kind;
 };
 
+// Scenes are laid out on a small stage and filmed at `resolution` pixels per stage unit, so they come out 1080 pixels high.
 struct Scene {
     QSize size;
+    float resolution = 1.0f;
     float floor = 0.0f;
     float scale = 1.0f;
     float home = 0.0f;       // Where the Bud starts, in pixels from the left.
@@ -96,7 +98,7 @@ void drawHill(QPainter& painter, QSize size, float left, float middle, float rig
 
 void drawDesktop(QPainter& painter)
 {
-    constexpr QSize size(1280, 500);
+    constexpr QSize size(1280, 720);
     QLinearGradient sky(0, 0, 0, size.height());
     sky.setColorAt(0, 0x5f66b5);
     sky.setColorAt(0.55, 0xa693d6);
@@ -104,15 +106,15 @@ void drawDesktop(QPainter& painter)
     painter.fillRect(QRect({}, size), sky);
     painter.setPen(Qt::NoPen);
     painter.setBrush(QColor(255, 226, 232, 40));
-    painter.drawEllipse(QPointF(745, 215), 150, 150);
+    painter.drawEllipse(QPointF(735, 330), 190, 190);
     painter.setBrush(QColor(255, 232, 236, 150));
-    painter.drawEllipse(QPointF(745, 215), 92, 92);
-    drawHill(painter, size, 300, 320, 250, 0x9a8bd2, 0x8379c4);
-    drawHill(painter, size, 400, 345, 360, 0x7a73c0, 0x615cab);
-    drawHill(painter, size, 395, 425, 395, 0x5d59a8, 0x4a4790);
+    painter.drawEllipse(QPointF(735, 330), 118, 118);
+    drawHill(painter, size, 500, 515, 440, 0x9a8bd2, 0x8379c4);
+    drawHill(painter, size, 600, 545, 555, 0x7a73c0, 0x615cab);
+    drawHill(painter, size, 600, 635, 605, 0x5d59a8, 0x4a4790);
 
     // A window, so it reads as a desktop.
-    const QRectF window(850, 76, 340, 240);
+    const QRectF window(830, 110, 370, 290);
     for (int i = 10; i > 0; --i) {
         painter.setBrush(QColor(30, 24, 70, 6));
         painter.drawRoundedRect(window.adjusted(-i, -i + 8, i, i + 8), 14 + i, 14 + i);
@@ -124,21 +126,21 @@ void drawDesktop(QPainter& painter)
     constexpr std::array lines{190, 268, 232, 120, 250, 170};
     for (std::size_t i = 0; i < lines.size(); ++i) {
         painter.setBrush(QColor(i == 0 ? 0xc3b8e2 : 0xe4dff1));
-        painter.drawRoundedRect(QRectF(window.left() + 26, window.top() + 56 + static_cast<double>(i) * 28, lines[i], 11), 5.5, 5.5);
+        painter.drawRoundedRect(QRectF(window.left() + 26, window.top() + 56 + static_cast<double>(i) * 35, lines[i], 12), 6, 6);
     }
 
-    drawWordmark(painter, {70, 168}, u"DeskBud"_s, 122, 0xffffff);
+    drawWordmark(painter, {70, 204}, u"DeskBud"_s, 134, 0xffffff);
     painter.setPen(QColor(255, 255, 255, 235));
-    painter.setFont(rounded(27, QFont::DemiBold));
-    painter.drawText(QPointF(76, 218), u"Small living companions for your desktop"_s);
+    painter.setFont(rounded(29, QFont::DemiBold));
+    painter.drawText(QPointF(76, 258), u"Small living companions for your desktop"_s);
 
     painter.setPen(Qt::NoPen);
     painter.setBrush(QColor(0x2c2858));
-    painter.drawRect(0, 452, size.width(), 48);
+    painter.drawRect(0, 672, size.width(), 48);
     constexpr std::array icons{0xffffff, 0xff9db4, 0x9fb4ff, 0xc3b8e2};
     for (std::size_t i = 0; i < icons.size(); ++i) {
         painter.setBrush(QColor(icons[i]));
-        painter.drawRoundedRect(QRectF(553 + static_cast<double>(i) * 48, 463, 26, 26), 8, 8);
+        painter.drawRoundedRect(QRectF(553 + static_cast<double>(i) * 48, 683, 26, 26), 8, 8);
     }
 }
 
@@ -183,12 +185,12 @@ QImage withRoundCorners(const QImage& picture, double radius)
 Scene hero()
 {
     using enum Cue::Kind;
-    Scene s{.size = {1280, 500}, .floor = 452, .scale = 1.8f, .home = 560, .duration = 16.0, .seed = 3};
+    Scene s{.size = {1280, 720}, .resolution = 1.5f, .floor = 672, .scale = 2.2f, .home = 560, .duration = 16.0, .seed = 3};
     s.sleeper = true;
     s.background = drawDesktop;
-    s.marks = {{0.0, {430, 250}}, {0.9, {500, 318}}, {1.25, {615, 312}}, {1.6, {505, 312}}, {1.95, {618, 314}}, {2.3, {505, 312}}, {2.65, {615, 312}},
-               {3.0, {545, 340}}, {3.4, {545, 340}}, {4.3, {600, 170}}, {4.75, {690, 190}}, {5.2, {540, 185}}, {5.85, {980, 70}},
-               {7.0, {1000, 250}}, {8.4, {800, 340}}, {9.6, {402, 340}}, {12.0, {402, 340}}, {12.6, {585, 375}}, {13.0, {585, 375}}, {14.0, {430, 250}}};
+    s.marks = {{0.0, {430, 420}}, {0.9, {500, 506}}, {1.25, {622, 500}}, {1.6, {500, 500}}, {1.95, {624, 502}}, {2.3, {500, 500}}, {2.65, {622, 500}},
+               {3.0, {545, 530}}, {3.4, {545, 530}}, {4.3, {600, 330}}, {4.75, {700, 350}}, {5.2, {540, 345}}, {5.85, {980, 200}},
+               {7.0, {1000, 440}}, {8.4, {800, 530}}, {9.6, {377, 530}}, {12.0, {377, 530}}, {12.6, {592, 580}}, {13.0, {592, 580}}, {14.0, {430, 420}}};
     s.cues = {{3.2, Press}, {5.56, Release}, {6.0, FollowCursor}, {12.1, Stay}, {12.8, DoubleClick}};
     return s;
 }
@@ -196,7 +198,7 @@ Scene hero()
 Scene tile(const QString& name)
 {
     using enum Cue::Kind;
-    Scene s{.size = {480, 360}, .floor = 308, .scale = 1.65f, .home = 240};
+    Scene s{.size = {480, 360}, .resolution = 3.0f, .floor = 308, .scale = 1.65f, .home = 240};
     QColor top = 0x7c86d0, bottom = 0xb3a5e0, ground = 0x6660ad;
     const Vec2 away{400, 110};
     if (name == u"poke") {
@@ -263,24 +265,26 @@ bool renderFilm(const CharacterPtr& character, const QString& name, const QStrin
     auto& behaviours = const_cast<CharacterDefinition&>(*character).behaviours;
     behaviours = {BehaviourRule{.id = u"visit"_s, .kind = BehaviourRule::Kind::FollowCursor, .durationMin = 20, .durationMax = 20, .speed = 150}};
 
-    QImage background(scene.size, QImage::Format_RGB32);
+    const float zoom = scene.resolution;
+    QImage background(scene.size * zoom, QImage::Format_RGB32);
     {
         QPainter painter(&background);
         painter.setRenderHint(QPainter::Antialiasing);
+        painter.scale(zoom, zoom);
         scene.background(painter);
     }
 
     const float width = static_cast<float>(scene.size.width());
     // The area is taller than the picture, so a thrown Bud does not hit an invisible ceiling.
-    const DesktopSpace desktop({Monitor{u"stage"_s, {0, -2000, width, static_cast<float>(scene.size.height())}, {0, -2000, width, scene.floor}, 1.0f, 60.0f, true}});
+    const DesktopSpace desktop({Monitor{u"stage"_s, {0, -5000, width * zoom, static_cast<float>(scene.size.height()) * zoom}, {0, -5000, width * zoom, scene.floor * zoom}, zoom, 60.0f, true}});
     Companion bud(character, {.relativeX = scene.home / width, .scale = scene.scale}, scene.seed);
     bud.placeOnFloor(desktop);
-    Companion sleeper(character, {.relativeX = 0.14f, .scale = 1.15f}, 11);
+    Companion sleeper(character, {.relativeX = 0.14f, .scale = 1.4f}, 11);
     sleeper.placeOnFloor(desktop);
 
     const int steps = static_cast<int>(std::lround(scene.duration * kStepsPerSecond));
     const float dt = 1.0f / kStepsPerSecond;
-    const Vec2 nowhere{-5000, -5000};
+    const Vec2 nowhere{-50000, -50000};
     bool following = false;
     double pressed = -10.0;
     Mesh mesh;
@@ -288,7 +292,8 @@ bool renderFilm(const CharacterPtr& character, const QString& name, const QStrin
     for (int step = 0; step < steps * 2; ++step) {
         const double time = static_cast<double>(step) / kStepsPerSecond;
         const double local = static_cast<double>(step % steps) / kStepsPerSecond;
-        const Vec2 cursor = cursorAt(scene.marks, local);
+        const Vec2 mark = cursorAt(scene.marks, local);
+        const Vec2 cursor = mark * zoom;
         World world{.desktop = desktop, .cursor = cursor, .time = time};
         for (const Cue& cue : scene.cues) {
             if (static_cast<int>(std::lround(cue.time * kStepsPerSecond)) != step % steps) continue;
@@ -315,15 +320,16 @@ bool renderFilm(const CharacterPtr& character, const QString& name, const QStrin
         drawBud(bud, image, mesh);
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing);
+        painter.scale(zoom, zoom);
         if (const double age = (time - pressed) / 0.4; age < 1.0) {
             painter.setBrush(Qt::NoBrush);
             painter.setPen(QPen(QColor(0x6a, 0x5f, 0xb5, static_cast<int>(220 * (1.0 - age))), 3.5));
-            painter.drawEllipse(QPointF(cursor.x, cursor.y), 8 + 22 * age, 8 + 22 * age);
+            painter.drawEllipse(QPointF(mark.x, mark.y), 8 + 22 * age, 8 + 22 * age);
         }
-        drawCursor(painter, cursor, 1.7f);
+        drawCursor(painter, mark, 1.7f);
         painter.end();
         const int frame = (step - steps) / kStepsPerFrame;
-        if (!withRoundCorners(image, 22).save(QDir(folder).filePath(u"frame_%1.png"_s.arg(frame, 4, 10, u'0')))) return false;
+        if (!withRoundCorners(image, 22 * zoom).save(QDir(folder).filePath(u"frame_%1.png"_s.arg(frame, 4, 10, u'0')))) return false;
     }
     return true;
 }
@@ -339,10 +345,12 @@ QImage moodStrip(const CharacterDefinition& character)
                              Entry{u"Surprised"_s, u"breathe"_s, u"faceSurprised"_s, 0.0f}, Entry{u"Grumpy"_s, u"breathe"_s, u"faceAnnoyed"_s, 0.0f},
                              Entry{u"Tired"_s, u"breathe"_s, u"faceTired"_s, 1.0f},   Entry{u"Fast asleep"_s, u"sleep"_s, u"faceAsleep"_s, 0.0f}};
     constexpr int cell = 213, height = 216;
-    constexpr float floor = 160, k = 1.4f;
+    constexpr float floor = 160, k = 1.4f, zoom = 2.0f;
     const QSize size(cell * static_cast<int>(entries.size()), height);
-    QImage image(size, QImage::Format_RGB32);
+    QImage image(size * zoom, QImage::Format_RGB32);
     QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.scale(zoom, zoom);
     card(size, floor, 0x7c86d0, 0xb3a5e0, 0x6660ad)(painter);
     painter.setPen(Qt::white);
     painter.setFont(rounded(21, QFont::DemiBold));
@@ -360,13 +368,13 @@ QImage moodStrip(const CharacterDefinition& character)
             if (clip == character.clips.end()) continue;
             for (const AnimationTrack& track : clip->second.tracks) pose.values[static_cast<std::size_t>(track.channel)] = track.sample(entries[i].time);
         }
-        const Vec2 feet{cell * 0.5f, floor};
-        RigFrame frame{.root = Affine::translation(feet) * Affine::scaling(k, k), .ground = feet, .groundScale = k};
+        const Vec2 feet = Vec2{(static_cast<float>(i) + 0.5f) * cell, floor} * zoom;
+        RigFrame frame{.root = Affine::translation(feet) * Affine::scaling(k * zoom, k * zoom), .ground = feet, .groundScale = k * zoom};
         mesh.clear();
         renderer.build(character.rig, pose, frame, mesh);
-        rasterise(mesh, image, {static_cast<int>(i) * cell, 0});
+        rasterise(mesh, image, {0, 0});
     }
-    return withRoundCorners(image, 22);
+    return withRoundCorners(image, 22 * zoom);
 }
 
 } // namespace deskbud

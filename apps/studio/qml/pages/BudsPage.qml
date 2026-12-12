@@ -6,13 +6,9 @@ import DeskBud.Backend
 Item {
     id: root
 
-    signal navigate(string page)
-    signal createRequested
-    signal spawnRequested(string id, string name)
-
     readonly property var catalog: Studio.catalog
+    readonly property int margin: width < 720 ? 20 : 36
 
-    function duplicate(id) { if (id) catalog.duplicate(id) }
     function remove(id, name) {
         const active = Studio.runtime.buds.countOf(id)
         question.ask(qsTr("Delete %1?").arg(name),
@@ -26,37 +22,54 @@ Item {
         ])
     }
 
+    CharacterFilter { id: filter; sourceModel: root.catalog; text: searchField.text; ownOnly: scope.source === "own" }
+
     ColumnLayout {
-        anchors { fill: parent; margins: 32; topMargin: 30; bottomMargin: 0 }
-        spacing: 20
+        anchors { fill: parent; margins: root.margin; bottomMargin: 0 }
+        spacing: 18
 
         PageHeader {
             title: qsTr("My Buds")
-            note: qsTr("Every Bud you can put on your desktop.")
-            ActionButton { text: qsTr("New Bud"); iconName: "spawn"; kind: ActionButton.Primary; onClicked: root.createRequested() }
+            ActionButton { iconName: "dice"; text: qsTr("Surprise me"); onClicked: Nav.createRequested(true) }
+            ActionButton { iconName: "spawn"; text: qsTr("New Bud"); kind: ActionButton.Primary; onClicked: Nav.createRequested(false) }
+        }
+        RowLayout {
+            visible: root.catalog.count > 1
+            spacing: 10
+            InputField { id: searchField; Layout.fillWidth: true; Layout.maximumWidth: 320; placeholderText: qsTr("Find a Bud"); source: ""; onCommitted: (text) => source = text }
+            Segments { id: scope; options: [{ label: qsTr("All"), value: "all" }, { label: qsTr("Made by you"), value: "own" }]; source: "all"; onChosen: (value) => source = value }
         }
 
         GridView {
             id: grid
 
-            readonly property int columns: Math.max(2, Math.floor(width / 250))
+            readonly property int columns: Math.max(1, Math.floor((width + 16) / 230))
 
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.rightMargin: -16
             cellWidth: Math.floor(width / columns)
-            cellHeight: 280
+            cellHeight: 252
+            topMargin: 4
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            model: root.catalog
+            model: filter
             ScrollBar.vertical: ThinScrollBar { }
+            add: Transition {
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.soft }
+                NumberAnimation { property: "scale"; from: 0.9; to: 1; duration: Theme.soft; easing.type: Easing.OutBack }
+            }
+            remove: Transition { NumberAnimation { properties: "opacity,scale"; to: 0; duration: Theme.quick } }
+            displaced: Transition {
+                NumberAnimation { properties: "x,y"; duration: Theme.soft; easing.type: Easing.OutCubic }
+                NumberAnimation { properties: "opacity,scale"; to: 1; duration: Theme.quick }
+            }
 
             delegate: Item {
                 id: cell
                 required property string characterId
                 required property string name
                 required property string creator
-                required property string description
                 required property var character
                 required property bool builtIn
                 required property string problem
@@ -68,58 +81,41 @@ Item {
                     anchors { fill: parent; rightMargin: 16; bottomMargin: 16 }
                     radius: Theme.radiusLarge
                     color: Theme.panel
-                    border.color: over.hovered ? Qt.alpha(Theme.secondary, 0.45) : Theme.border
+                    border.color: over.hovered ? Qt.alpha(Theme.accent, 0.5) : Theme.border
+                    transform: Translate { y: over.hovered && Theme.animate ? -3 : 0; Behavior on y { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.quick } }
                     HoverHandler { id: over }
 
-                    ColumnLayout {
-                        anchors { fill: parent; margins: 1; bottomMargin: 12 }
-                        spacing: 10
-                        Stage {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            border.width: 0
-                            bottomLeftRadius: 0
-                            bottomRightRadius: 0
-                            BudPreview { anchors.fill: parent; character: cell.character; interactive: true; visible: cell.character.valid }
-                            ColumnLayout {
-                                visible: cell.problem
-                                anchors { fill: parent; margins: 14 }
-                                Icon { name: "warning"; colour: Theme.warning; Layout.alignment: Qt.AlignHCenter }
-                                Label { text: cell.problem; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 5; font.pixelSize: Theme.small; color: Theme.secondary; horizontalAlignment: Text.AlignHCenter }
-                            }
-                        }
+                    Stage {
+                        anchors { fill: parent; margins: 1; bottomMargin: 62 }
+                        border.width: 0
+                        radius: Theme.radiusLarge - 1
+                        bottomLeftRadius: 0
+                        bottomRightRadius: 0
+                        BudPreview { anchors.fill: parent; character: cell.character; interactive: true; visible: cell.character.valid }
+                        TextLabel { visible: cell.problem; anchors { fill: parent; margins: 14 } text: cell.problem; wrapMode: Text.WordWrap; font.pixelSize: Theme.small; color: Theme.secondary; horizontalAlignment: Text.AlignHCenter }
+                    }
+                    RowLayout {
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 8 }
+                        height: 62
+                        spacing: 0
                         ColumnLayout {
-                            Layout.leftMargin: 14
-                            Layout.rightMargin: 14
-                            spacing: 2
-                            Label { text: cell.name; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                            Label {
-                                text: cell.builtIn ? qsTr("Comes with DeskBud") : cell.creator ? qsTr("By %1").arg(cell.creator) : qsTr("Made by you")
-                                color: Theme.secondary
-                                font.pixelSize: Theme.small
-                                Layout.fillWidth: true
-                            }
+                            Layout.fillWidth: true
+                            spacing: 1
+                            TextLabel { text: cell.name; font.weight: Font.DemiBold; font.pixelSize: 14; Layout.fillWidth: true }
+                            TextLabel { visible: text; text: cell.builtIn ? qsTr("Built in") : cell.creator; color: Theme.secondary; font.pixelSize: Theme.small; Layout.fillWidth: true }
                         }
-                        RowLayout {
-                            Layout.leftMargin: 14
-                            Layout.rightMargin: 8
-                            spacing: 4
-                            ActionButton {
-                                text: qsTr("Put on desktop")
-                                enabled: Studio.runtime.connected && cell.character.valid
-                                onClicked: root.spawnRequested(cell.characterId, cell.name)
-                            }
-                            Item { Layout.fillWidth: true }
-                            IconButton { iconName: "edit"; hint: qsTr("Edit"); enabled: cell.character.valid; onClicked: root.navigate("edit:" + cell.characterId) }
-                            IconButton {
-                                iconName: "more"
-                                hint: qsTr("More")
-                                onClicked: more.popup(this, 0, height + 4)
-                                ActionMenu {
-                                    id: more
-                                    ActionItem { text: qsTr("Duplicate"); iconName: "duplicate"; onTriggered: root.duplicate(cell.characterId) }
-                                    ActionItem { text: cell.builtIn ? qsTr("Built in, cannot be deleted") : qsTr("Delete"); iconName: "trash"; danger: !cell.builtIn; enabled: !cell.builtIn; onTriggered: root.remove(cell.characterId, cell.name) }
-                                }
+                        IconButton { iconName: "spawn"; hint: qsTr("Put on desktop"); colour: Theme.accentText; enabled: Studio.runtime.connected && cell.character.valid; onClicked: Nav.spawnRequested(cell.characterId, cell.name) }
+                        IconButton {
+                            iconName: "more"
+                            hint: qsTr("More")
+                            onClicked: more.popup(this, 0, height + 4)
+                            ActionMenu {
+                                id: more
+                                ActionItem { text: qsTr("Edit"); iconName: "edit"; enabled: cell.character.valid; onTriggered: Nav.open("edit:" + cell.characterId) }
+                                ActionItem { text: qsTr("Duplicate"); iconName: "duplicate"; onTriggered: root.catalog.duplicate(cell.characterId) }
+                                ActionItem { text: qsTr("Save picture…"); iconName: "picture"; enabled: cell.character.valid; onTriggered: pictures.save(cell.character, cell.name) }
+                                ActionItem { text: qsTr("Delete"); iconName: "trash"; danger: true; visible: !cell.builtIn; onTriggered: root.remove(cell.characterId, cell.name) }
                             }
                         }
                     }
@@ -127,5 +123,7 @@ Item {
             }
         }
     }
+    EmptyState { anchors.centerIn: parent; visible: filter.count === 0; iconName: "search"; title: qsTr("No Buds found"); note: searchField.text ? qsTr("Try another name.") : qsTr("Create one and it will appear here.") }
+    PictureSaver { id: pictures }
     MessageBox { id: question }
 }

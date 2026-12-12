@@ -19,6 +19,7 @@ class PartCanvas : public CompanionItem {
     Q_PROPERTY(QColor selectionColour MEMBER m_selectionColour NOTIFY changed)
     Q_PROPERTY(bool editable READ isEditable WRITE setEditable NOTIFY changed)
     Q_PROPERTY(bool fitArtwork MEMBER m_fitArtwork NOTIFY changed) // Fills the item, for thumbnails of single parts.
+    Q_PROPERTY(qreal maximumScale MEMBER m_maximumScale NOTIFY changed) // Keeps small parts small when fitting.
 public:
     explicit PartCanvas(QQuickItem* parent = nullptr);
 
@@ -63,6 +64,7 @@ private:
     bool m_dragging = false;
     bool m_editable = false;
     bool m_fitArtwork = false;
+    qreal m_maximumScale = 2.2;
 };
 
 } // namespace deskbud

@@ -25,6 +25,8 @@ public:
     void setShown(bool shown);
     void setPaused(bool paused);
     void setAlwaysOnTop(bool alwaysOnTop);
+    void setExcludedFromCapture(bool excluded) { m_platform.setExcludedFromCapture(*this, excluded); }
+    void setBudOpacity(double opacity);
     void setInputEnabled(bool enabled);
 
     [[nodiscard]] bool isShown() const { return m_shown; }

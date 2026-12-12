@@ -24,8 +24,8 @@ Rectangle {
             visible: root.title
             spacing: 3
             Layout.fillWidth: true
-            Label { text: root.title; font.pixelSize: Theme.heading; font.weight: Font.DemiBold; Layout.fillWidth: true }
-            Label { visible: root.note; text: root.note; color: Theme.secondary; font.pixelSize: Theme.small; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            TextLabel { text: root.title; font.pixelSize: Theme.heading; font.weight: Font.DemiBold; Layout.fillWidth: true }
+            TextLabel { visible: root.note; text: root.note; color: Theme.secondary; font.pixelSize: Theme.small; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         }
     }
 }

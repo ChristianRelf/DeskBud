@@ -33,11 +33,11 @@ Ten Buds at once, all active: 2.3 to 3.2% CPU and 245 MB.
 ### Known issues and limits
 
 - Windows: monitor removal and mixed scaling are covered by tests with simulated monitors, not yet by unplugging a real one.
-- Linux: tested on a virtual X11 display without a compositor. Not yet tested on a real desktop, and the tray icon needs `qt6-svg-plugins`.
+- Linux: tested on a virtual X11 display without a compositor. Not yet tested on a real desktop, and the tray icon needs `qt6-svg-plugins`. Studio compiles there but has not been used.
 - Linux: no hiding for fullscreen applications yet.
 - Wayland: companions run through XWayland. Without it the compositor places windows, so Buds cannot move. Never tested.
 - Each Bud has its own window and swap chain, roughly 20 MB each.
-- The companion menu leaves out Change outfit and Edit character, and the tray leaves out Open DeskBud, until Studio and outfits exist.
+- The companion menu leaves out Change outfit until outfits exist.
 
 ## Phase 2: living companions (next)
 
@@ -51,11 +51,18 @@ Partly in place already: petting, moods, personality, autonomous behaviour, seve
 - [ ] Sound effects, off by default
 - [ ] Developer overlay with frame time, simulation time, textures and animations
 
-## Phase 3: DeskBud Studio
+## Phase 3: DeskBud Studio (in progress, started before phase 2 was finished)
 
-- [ ] Separate Studio process and the local connection to the runtime
-- [ ] Home, My Buds, Active Buds, Settings
-- [ ] Character Editor with undo and live preview
+- [x] Separate Studio process and the local connection to the runtime
+- [x] Home, My Buds, Active Buds, Settings
+- [x] Sidebar with sections, live Buds and quick switches; compact form for narrow windows
+- [x] Search for pages, Buds, actions and settings (Ctrl+K)
+- [x] Character Editor with undo and live preview: colours, parts, personality, motion, details
+- [x] Random Buds, duplicating, deleting to the recycle bin, saving a picture
+- [x] Saved changes appear on the desktop at once
+- [x] Dark and light theme, accent colour, optional interface animations
+- [ ] Copy and paste of parts, layers by drag and drop, drawing new parts
+- [ ] Settings for audio and the editor, with the features they belong to
 - [ ] Outfits
 
 ## Phase 4: creator tools

@@ -20,13 +20,14 @@ float Brain::score(const BehaviourRule& rule, const Situation& situation, const 
     const bool moves = rule.kind == Kind::Wander || rule.kind == Kind::FollowCursor;
     if (moves && !situation.movementAllowed) return 0.0f;
     if (rule.kind == Kind::FollowCursor && !situation.cursorAvailable) return 0.0f;
+    if (rule.kind == Kind::Sleep && !situation.sleepAllowed) return 0.0f;
 
     float score = rule.weight;
     for (const auto& [trait, influence] : rule.traits) score *= personality.factor(trait, influence);
     if (rule.tiredness > 0.0f) {
-        // Squared so a slightly tired character rarely acts on it.
+        // Cubed so a slightly tired character rarely acts on it; 1 when half exhausted.
         const float tired = 1.0f - situation.energy;
-        score *= lerp(1.0f, tired * tired * 4.0f, clamp01(rule.tiredness));
+        score *= lerp(1.0f, tired * tired * tired * 8.0f, clamp01(rule.tiredness));
     } else if (rule.tiredness < 0.0f) {
         score *= lerp(1.0f, situation.energy, clamp01(-rule.tiredness));
     }

@@ -137,7 +137,7 @@ void RuntimeMenus::fillTrayMenu()
     };
 
     if (StudioService::isStudioInstalled()) {
-        add(m_trayMenu, tr("Open DeskBud"), u"studio"_s, [this] { m_studio.openStudio(); });
+        add(m_trayMenu, tr("Open DeskBud"), u"home"_s, [this] { m_studio.openStudio(); });
         m_trayMenu.addSeparator();
     }
     const auto& characters = m_controller.library().entries();

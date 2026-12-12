@@ -3,6 +3,7 @@
 #include "core/Clock.h"
 #include "core/Log.h"
 
+#include <QTime>
 #include <QUuid>
 
 namespace deskbud {
@@ -14,7 +15,6 @@ namespace {
 
 constexpr auto kDefaultCharacter = "deskbud.bub"_L1;
 constexpr std::size_t kMaxCompanions = 24;
-constexpr float kIdleRate = 24.0f;
 constexpr float kBatteryActiveRate = 30.0f;
 constexpr float kBatteryIdleRate = 15.0f;
 constexpr double kSaveInterval = 120.0;
@@ -26,7 +26,7 @@ RuntimeController::RuntimeController(std::unique_ptr<DesktopPlatform> platform, 
     , m_database(std::move(database))
     , m_library(std::move(characterDirectories))
     , m_settings(m_database->loadSettings())
-    , m_desktop(m_platform->monitors())
+    , m_desktop(usableMonitors())
 {
     m_frameTimer.setSingleShot(true);
     m_frameTimer.setTimerType(Qt::PreciseTimer);
@@ -45,7 +45,7 @@ RuntimeController::~RuntimeController() = default;
 void RuntimeController::start()
 {
     m_lastSave = monotonicSeconds();
-    m_onBattery = m_platform->onBattery();
+    observeSurroundings();
     for (CompanionState& state : m_database->loadCompanions()) addCompanion(std::move(state), true);
     if (m_windows.empty()) spawn(kDefaultCharacter);
     m_housekeepingTimer.start(2s);
@@ -74,10 +74,17 @@ World RuntimeController::world() const
             .physics = {.gravity = static_cast<float>(m_settings.gravity),
                         .throwStrength = static_cast<float>(m_settings.throwStrength),
                         .bounce = static_cast<float>(m_settings.bounce),
+                        .wobble = static_cast<float>(m_settings.wobble),
                         .secondaryMotion = !m_settings.reducedMotion},
             .autonomy = m_settings.autonomousMovement && !m_focusMode,
             .cursorAwareness = m_settings.cursorAwareness && !m_focusMode,
             .particles = m_settings.particles && !m_settings.reducedMotion,
+            .habits = {.liveliness = static_cast<float>(m_settings.liveliness),
+                       .walkSpeed = static_cast<float>(m_settings.walkSpeed),
+                       .followCursor = m_settings.followCursor,
+                       .naps = m_settings.naps,
+                       .night = m_night && m_settings.sleepyAtNight},
+            .shadows = m_settings.shadows,
             .time = monotonicSeconds()};
 }
 
@@ -99,7 +106,7 @@ bool RuntimeController::addCompanion(CompanionState state, bool restored)
 
     auto window = std::make_unique<CompanionWindow>(std::move(companion), *m_platform, [this] { return world(); }, m_settings.alwaysOnTop);
     CompanionWindow* added = window.get();
-    added->setInputEnabled(!m_settings.clickThrough);
+    applySettings(*added);
     connect(added, &CompanionWindow::attentionNeeded, this, &RuntimeController::requestFrame);
     // Queued because the menu can despawn the window whose input handler is still on the stack.
     connect(added, &CompanionWindow::menuRequested, this, [this, added](QPoint position) { Q_EMIT companionMenuRequested(added, position); }, Qt::QueuedConnection);
@@ -230,10 +237,26 @@ void RuntimeController::changeSettings(const std::function<void(Settings&)>& cha
     if (const auto result = m_database->saveSettings(m_settings); !result) qCWarning(lcStorage).noquote() << result.error().message;
     for (const auto& window : m_windows) {
         if (m_settings.alwaysOnTop != before.alwaysOnTop) window->setAlwaysOnTop(m_settings.alwaysOnTop);
-        window->setInputEnabled(!m_settings.clickThrough);
+        applySettings(*window);
+        window->present();
     }
+    refreshMonitors();
     updateVisibility();
     requestFrame();
+}
+
+void RuntimeController::applySettings(CompanionWindow& window)
+{
+    window.setInputEnabled(!m_settings.clickThrough);
+    window.setBudOpacity(m_settings.opacity);
+    window.setExcludedFromCapture(m_settings.hideInRecordings);
+}
+
+std::vector<Monitor> RuntimeController::usableMonitors() const
+{
+    std::vector<Monitor> monitors = m_platform->monitors();
+    if (m_settings.mainMonitorOnly && std::ranges::any_of(monitors, &Monitor::primary)) std::erase_if(monitors, [](const Monitor& m) { return !m.primary; });
+    return monitors;
 }
 
 void RuntimeController::updateVisibility()
@@ -251,7 +274,7 @@ void RuntimeController::updateVisibility()
 
 void RuntimeController::refreshMonitors()
 {
-    std::vector<Monitor> monitors = m_platform->monitors();
+    std::vector<Monitor> monitors = usableMonitors();
     if (monitors.empty() || monitors == m_desktop.monitors()) return; // Empty while displays are asleep.
     m_desktop = DesktopSpace(std::move(monitors));
     for (const auto& window : m_windows) {
@@ -264,9 +287,16 @@ void RuntimeController::refreshMonitors()
     requestFrame();
 }
 
-void RuntimeController::housekeeping()
+void RuntimeController::observeSurroundings()
 {
     m_onBattery = m_platform->onBattery();
+    const int hour = QTime::currentTime().hour();
+    m_night = hour >= 22 || hour < 6;
+}
+
+void RuntimeController::housekeeping()
+{
+    observeSurroundings();
     updateVisibility();
     refreshMonitors(); // Taskbars that resize or hide do not always announce it.
     if (monotonicSeconds() - m_lastSave > kSaveInterval) save();
@@ -289,8 +319,9 @@ void RuntimeController::tick()
     m_lastTick = now;
     if (m_paused) return;
 
+    const auto resting = static_cast<float>(m_settings.restingFrameRate);
     const bool saving = m_onBattery && m_settings.batterySaver;
-    const float idleRate = saving ? kBatteryIdleRate : kIdleRate;
+    const float idleRate = saving ? std::min(kBatteryIdleRate, resting) : resting;
     float fastest = 0.0f;
     int vertices = 0;
     for (const auto& window : m_windows) {
