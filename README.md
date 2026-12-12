@@ -32,14 +32,14 @@ Everything runs on your computer. There is no account, no telemetry and no inter
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/images/poke.webp" alt="Bub is clicked several times: startled, then giggling, then grumpy"><br><b>Click</b><br>Giggles, or gets startled. Too many pokes make it grumpy.</td>
-    <td align="center" width="33%"><img src="docs/images/pet.webp" alt="The cursor strokes Bub's head and hearts float up"><br><b>Stroke its head</b><br>Enjoys it, with hearts.</td>
-    <td align="center" width="33%"><img src="docs/images/drag.webp" alt="Bub is picked up and swings below the cursor"><br><b>Drag</b><br>Dangles and swings from where you grabbed it.</td>
+    <td align="center" valign="top" width="33%"><img src="docs/images/poke.webp" alt="Bub is clicked several times: startled, then giggling, then grumpy"><br><b>Click</b><br>Giggles, or gets startled. Too many pokes make it grumpy.</td>
+    <td align="center" valign="top" width="33%"><img src="docs/images/pet.webp" alt="The cursor strokes Bub's head and hearts float up"><br><b>Stroke its head</b><br>Enjoys it, with hearts.</td>
+    <td align="center" valign="top" width="33%"><img src="docs/images/drag.webp" alt="Bub is picked up and swings below the cursor"><br><b>Drag</b><br>Dangles and swings from where you grabbed it.</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/throw.webp" alt="Bub is thrown across the screen, bounces, and runs back"><br><b>Let go while moving</b><br>Flies, bounces and tumbles.</td>
-    <td align="center"><img src="docs/images/celebrate.webp" alt="Bub is double-clicked and jumps for joy with stars"><br><b>Double-click</b><br>Celebrates.</td>
-    <td align="center"><img src="docs/images/sleep.webp" alt="Bub yawns, falls asleep, and wakes up when clicked"><br><b>Leave it alone</b><br>Gets sleepy and naps. A click wakes it.</td>
+    <td align="center" valign="top"><img src="docs/images/throw.webp" alt="Bub is thrown across the screen, bounces, and runs back"><br><b>Let go while moving</b><br>Flies, bounces and tumbles.</td>
+    <td align="center" valign="top"><img src="docs/images/celebrate.webp" alt="Bub is double-clicked and jumps for joy with stars"><br><b>Double-click</b><br>Celebrates.</td>
+    <td align="center" valign="top"><img src="docs/images/sleep.webp" alt="Bub yawns, falls asleep, and wakes up when clicked"><br><b>Leave it alone</b><br>Gets sleepy and naps. A click wakes it.</td>
   </tr>
 </table>
 

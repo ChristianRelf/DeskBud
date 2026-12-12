@@ -15,7 +15,7 @@ if (Test-Path $frames) { Remove-Item -Recurse -Force $frames }
 foreach ($scene in 'hero', 'poke', 'pet', 'drag', 'throw', 'celebrate', 'sleep') {
     & $budsheet $bub "$frames\$scene" film $scene; if ($LASTEXITCODE) { exit $LASTEXITCODE }
     ffmpeg -v error -y -framerate 30 -i "$frames\$scene\frame_%04d.png" -c:v libwebp_anim -pix_fmt yuva420p `
-        -quality 82 -compression_level 6 -loop 0 "$images\$scene.webp"; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        -q:v 90 -compression_level 6 -loop 0 "$images\$scene.webp"; if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
 # Shown instead of the animation to people who prefer reduced motion.
 Copy-Item "$frames\hero\frame_0110.png" "$images\hero.png"

@@ -145,7 +145,7 @@ ApplicationWindow {
         function start(next) {
             saveAs.next = next || null
             const own = window.editor.characterId === ""
-            nameField.text = own ? window.editor.details.name : qsTr("My %1").arg(window.editor.details.name)
+            nameField.source = own ? window.editor.details.name : qsTr("My %1").arg(window.editor.details.name)
             ask(qsTr("Name your Bud"), own ? "" : qsTr("%1 comes with DeskBud and stays as it is. Your version is saved as a new Bud.").arg(window.editor.details.name), [
                 { text: qsTr("Cancel"), kind: ActionButton.Ghost },
                 { text: qsTr("Save"), kind: ActionButton.Primary, ready: () => nameField.text.trim().length > 0, act: finish }
@@ -158,7 +158,7 @@ ApplicationWindow {
         InputField {
             id: nameField
             Layout.fillWidth: true
-            source: text
+            onCommitted: (text) => source = text
             maximumLength: 40
             placeholderText: qsTr("Name")
             onAccepted: if (text.trim()) { saveAs.close(); saveAs.finish() }
