@@ -69,8 +69,8 @@ public:
     virtual void moveOverlay(QWindow& window, const QRect& geometry) = 0;
     [[nodiscard]] virtual std::unique_ptr<InputRegion> createInputRegion(QWindow& window, PointerHandler& handler) = 0;
 
-    // Monitor fully covered by another application, if any.
-    [[nodiscard]] virtual std::optional<QString> fullscreenMonitor() const = 0;
+    // Monitors fully covered by another application, whether or not it has the focus.
+    [[nodiscard]] virtual QStringList fullscreenMonitors() const = 0;
     [[nodiscard]] virtual bool onBattery() const = 0;
     // Lets a popup opened from a background process receive focus and close when clicking elsewhere.
     virtual void activatePopup(QWindow& window) = 0;

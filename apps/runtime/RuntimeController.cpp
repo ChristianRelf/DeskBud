@@ -202,10 +202,10 @@ void RuntimeController::changeSettings(const std::function<void(Settings&)>& cha
 
 void RuntimeController::updateVisibility()
 {
-    const std::optional<QString> covered = m_settings.hideInFullscreen ? m_platform->fullscreenMonitor() : std::nullopt;
+    const QStringList covered = m_settings.hideInFullscreen ? m_platform->fullscreenMonitors() : QStringList();
     bool appeared = false;
     for (const auto& window : m_windows) {
-        const bool blocked = covered && m_desktop.monitorNear(window->companion().centre()).id == *covered;
+        const bool blocked = covered.contains(m_desktop.monitorNear(window->companion().centre()).id);
         const bool show = !m_hidden && !blocked;
         appeared = appeared || (show && !window->isShown());
         window->setShown(show);

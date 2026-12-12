@@ -17,7 +17,7 @@ public:
     void setAlwaysOnTop(QWindow& window, bool alwaysOnTop) override;
     void moveOverlay(QWindow& window, const QRect& geometry) override;
     [[nodiscard]] std::unique_ptr<InputRegion> createInputRegion(QWindow& window, PointerHandler& handler) override;
-    [[nodiscard]] std::optional<QString> fullscreenMonitor() const override { return std::nullopt; }
+    [[nodiscard]] QStringList fullscreenMonitors() const override { return {}; }
     [[nodiscard]] bool onBattery() const override;
     void activatePopup(QWindow& window) override;
     [[nodiscard]] bool launchesAtStartup() const override;

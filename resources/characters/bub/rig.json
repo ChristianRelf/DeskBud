@@ -1,7 +1,7 @@
 {
   "size": [104, 92],
   "components": [
-    { "id": "shadow", "order": -10, "position": [0, -1], "groundFade": 110,
+    { "id": "shadow", "order": -10, "position": [0, -1], "groundFade": 84,
       "shape": { "ellipse": [50, 7.5],
         "fill": { "type": "radial", "stops": [[0, "#241c3a52"], [0.55, "#241c3a30"], [1, "#241c3a00"]] } } },
 

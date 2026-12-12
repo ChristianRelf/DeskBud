@@ -511,7 +511,7 @@ void Companion::render(Vec2 origin, Mesh& mesh)
     frame.groundScale = k;
     frame.swing = m_springs.angles();
     m_renderer.build(m_character->rig, m_pose, frame, mesh);
-    m_particles.render(origin, mesh);
+    m_particles.render(origin, extent(), mesh);
 }
 
 } // namespace deskbud

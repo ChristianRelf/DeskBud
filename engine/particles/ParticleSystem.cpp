@@ -111,7 +111,7 @@ void ParticleSystem::advance(float dt)
     std::erase_if(m_particles, [](const Particle& p) { return p.age >= p.life; });
 }
 
-void ParticleSystem::render(Vec2 origin, Mesh& mesh)
+void ParticleSystem::render(Vec2 origin, float side, Mesh& mesh)
 {
     for (const Particle& p : m_particles) {
         const float t = p.age / p.life;
@@ -121,8 +121,11 @@ void ParticleSystem::render(Vec2 origin, Mesh& mesh)
         const float grow = p.kind == ParticleKind::Snooze ? 0.6f + 0.6f * t : p.kind == ParticleKind::Dust ? 0.7f + 0.8f * t : 1.0f;
         const float fade = 1.0f - smoothstep(0.55f, 1.0f, t);
         const float size = p.size * pop * grow;
-        const Affine transform = Affine::translation(p.position - origin + Vec2{sway, 0}) * Affine::rotation(p.rotation) * Affine::scaling(size, size);
-        m_tessellator.draw(shapeFor(p.kind), {}, transform, {{1, 1, 1, fade}}, mesh);
+        const Vec2 local = p.position - origin + Vec2{sway, 0};
+        const float edge = std::min({local.x, local.y, side - local.x, side - local.y}) - size * 7.0f;
+        const float visible = smoothstep(0.0f, side * 0.08f, edge);
+        const Affine transform = Affine::translation(local) * Affine::rotation(p.rotation) * Affine::scaling(size, size);
+        m_tessellator.draw(shapeFor(p.kind), {}, transform, {{1, 1, 1, fade * visible}}, mesh);
     }
 }
 

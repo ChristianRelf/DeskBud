@@ -19,7 +19,8 @@ public:
     // `position` is in device pixels; sizes and speeds scale with `pixelsPerUnit`.
     void emit(ParticleKind kind, Vec2 position, float pixelsPerUnit, int count, Random& random);
     void advance(float dt);
-    void render(Vec2 origin, Mesh& mesh);
+    // Particles fade out towards the edges of a window of the given side, so none is ever cut off.
+    void render(Vec2 origin, float side, Mesh& mesh);
     void clear() { m_particles.clear(); }
     [[nodiscard]] bool isEmpty() const { return m_particles.empty(); }
 

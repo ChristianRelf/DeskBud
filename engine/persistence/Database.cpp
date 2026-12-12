@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSqlError>
@@ -51,6 +52,7 @@ QJsonValue decode(const QString& text) { return QJsonDocument::fromJson(text.toU
 
 Result<std::unique_ptr<Database>> Database::open(const QString& path)
 {
+    if (path != u":memory:" && !QDir().mkpath(QFileInfo(path).absolutePath())) return fail(u"Could not create the folder for %1"_s.arg(path));
     const QString connection = QUuid::createUuid().toString(QUuid::WithoutBraces);
     std::unique_ptr<Database> database(new Database(connection));
     {

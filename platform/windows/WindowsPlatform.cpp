@@ -65,6 +65,20 @@ bool isShellWindow(HWND window)
     return text == u"Progman" || text == u"WorkerW" || text == u"Shell_TrayWnd" || text == u"XamlExplorerHostIslandWindow";
 }
 
+bool covers(const RECT& a, const RECT& b) { return a.left <= b.left && a.top <= b.top && a.right >= b.right && a.bottom >= b.bottom; }
+
+// Excludes our own windows, the desktop, hidden windows and the click-through overlays some drivers stretch over the screen.
+bool isApplicationWindow(HWND window)
+{
+    if (!IsWindowVisible(window) || IsIconic(window) || isShellWindow(window)) return false;
+    if (GetWindowLongPtrW(window, GWL_EXSTYLE) & (WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) return false;
+    DWORD process = 0;
+    GetWindowThreadProcessId(window, &process);
+    if (process == GetCurrentProcessId()) return false;
+    DWORD cloaked = 0; // Suspended store apps and windows on other virtual desktops.
+    return FAILED(DwmGetWindowAttribute(window, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) || !cloaked;
+}
+
 QSettings startupKey() { return QSettings(u"HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"_s, QSettings::NativeFormat); }
 QString startupCommand() { return u'"' + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + u"\" --startup"_s; }
 
@@ -163,23 +177,26 @@ std::unique_ptr<InputRegion> WindowsPlatform::createInputRegion(QWindow& window,
     return std::make_unique<WindowsInputRegion>(handleOf(window), handler);
 }
 
-std::optional<QString> WindowsPlatform::fullscreenMonitor() const
+QStringList WindowsPlatform::fullscreenMonitors() const
 {
-    const HWND window = GetForegroundWindow();
-    if (!window || isShellWindow(window)) return std::nullopt;
-    DWORD process = 0;
-    GetWindowThreadProcessId(window, &process);
-    if (process == GetCurrentProcessId()) return std::nullopt;
-    // A maximised window covers the monitor too when the taskbar hides itself.
-    if (IsZoomed(window) && (GetWindowLongPtrW(window, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) return std::nullopt;
-
-    MONITORINFOEXW info{};
-    info.cbSize = sizeof(info);
-    RECT r;
-    if (!GetWindowRect(window, &r) || !GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &info)) return std::nullopt;
-    const RECT& m = info.rcMonitor;
-    if (r.left > m.left || r.top > m.top || r.right < m.right || r.bottom < m.bottom) return std::nullopt;
-    return monitorId(info.szDevice);
+    QStringList covered;
+    std::vector<HMONITOR> decided; // The frontmost window filling a monitor settles the question for it.
+    for (HWND window = GetTopWindow(nullptr); window; window = GetWindow(window, GW_HWNDNEXT)) {
+        if (!isApplicationWindow(window)) continue;
+        const HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONULL);
+        if (!monitor || std::ranges::find(decided, monitor) != decided.end()) continue;
+        MONITORINFOEXW info{};
+        info.cbSize = sizeof(info);
+        RECT r;
+        if (!GetWindowRect(window, &r) || !GetMonitorInfoW(monitor, &info)) continue;
+        // A maximised window covers the monitor too when the taskbar hides itself.
+        const bool maximised = IsZoomed(window) && (GetWindowLongPtrW(window, GWL_STYLE) & WS_CAPTION) == WS_CAPTION;
+        const bool fills = covers(r, info.rcMonitor) && !maximised;
+        if (!fills && !maximised) continue;
+        decided.push_back(monitor);
+        if (fills) covered << monitorId(info.szDevice);
+    }
+    return covered;
 }
 
 bool WindowsPlatform::onBattery() const

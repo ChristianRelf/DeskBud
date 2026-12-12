@@ -1,1 +1,15 @@
-# placeholder until tests are added
+# One executable per area keeps failures isolated and lets ctest run them in parallel.
+function(deskbud_test name)
+    qt_add_executable(${name} ${name}.cpp TestSupport.h)
+    target_link_libraries(${name} PRIVATE deskbud_engine Qt6::Test deskbud_warnings)
+    target_compile_definitions(${name} PRIVATE DESKBUD_RESOURCES="${CMAKE_SOURCE_DIR}/resources")
+    add_test(NAME ${name} COMMAND ${name} -o -,txt)
+endfunction()
+
+deskbud_test(tst_animation)
+deskbud_test(tst_assets)
+deskbud_test(tst_behaviour)
+deskbud_test(tst_companion)
+deskbud_test(tst_input)
+deskbud_test(tst_persistence)
+deskbud_test(tst_physics)

@@ -18,7 +18,7 @@ if(MSVC)
     target_compile_options(deskbud_warnings INTERFACE /W4 /permissive- /utf-8 /Zc:__cplusplus)
     target_compile_definitions(deskbud_warnings INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 else()
-    target_compile_options(deskbud_warnings INTERFACE -Wall -Wextra -Wpedantic)
+    target_compile_options(deskbud_warnings INTERFACE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
 endif()
 target_compile_definitions(deskbud_warnings INTERFACE
     QT_NO_KEYWORDS QT_NO_CAST_TO_ASCII DESKBUD_VERSION="${PROJECT_VERSION}")

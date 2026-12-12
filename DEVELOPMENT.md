@@ -1,0 +1,62 @@
+# Development
+
+## Windows
+
+You need the Visual Studio C++ build tools with CMake and Ninja, and Qt 6.8 or newer for MSVC 2022 64-bit (the base kit is enough). `tools\dev.ps1` finds Qt in `C:\Qt` or `%USERPROFILE%\deskbud-tools\Qt`; otherwise set `QT_ROOT` to the `msvc2022_64` folder.
+
+```powershell
+tools\dev.ps1 build
+tools\dev.ps1 test
+tools\dev.ps1 run
+```
+
+Add `-Config debug` for a debug build. Output goes to `build\<config>\bin`.
+
+## Linux
+
+On Ubuntu or Debian:
+
+```sh
+sudo apt install g++ cmake ninja-build pkg-config qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-svg-plugins \
+    libqt6sql6-sqlite libxcb1-dev libxcb-shape0-dev libgl-dev
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build/release
+QT_QPA_PLATFORM=offscreen ctest --test-dir build/release
+```
+
+A C++23 compiler with `std::expected` is required (GCC 13 or newer).
+
+## Running without touching your own Buds
+
+Set `DESKBUD_DATA_DIR` to a scratch folder. It separates settings, saved Buds, logs and the single-instance lock.
+
+| Argument | Effect |
+| --- | --- |
+| `--stats` | Logs CPU, memory, update rate and vertex count every five seconds |
+| `--spawn [id]` | Adds a Bud |
+| `--hide`, `--show`, `--quit` | Control the running instance |
+
+Logs are in the `logs` folder of the data directory.
+
+## Reviewing animation
+
+`budsheet` draws clips to an image without opening a window:
+
+```powershell
+build\release\bin\budsheet.exe resources\characters\bub sheet.png clips walk wave
+build\release\bin\budsheet.exe resources\characters\bub drag.png drag
+```
+
+## Tests
+
+Tests are in `tests/`, one executable per area. The engine has no dependency on a display, so a companion can be simulated for ten minutes in a fraction of a second; see `tst_companion.cpp`. Add a test there when fixing behaviour.
+
+Things that need a real desktop are checked by hand before a release: transparency, clicks passing through around the character, focus staying where it was, crossing monitors, hiding for fullscreen applications, and menus on each monitor scale.
+
+## Conventions
+
+- `engine/` must not include window or operating system headers; put those in `platform/`.
+- Failures that can be recovered from return `Result<T>`. Messages are written for the person who will read them.
+- Simulation code works in rig units and seconds; convert to pixels at the edge.
+- Anything random takes a seeded `Random`, so tests are repeatable.
+- The build is free of warnings on MSVC `/W4` and GCC `-Wall -Wextra`.
