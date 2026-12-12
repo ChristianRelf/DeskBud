@@ -1,0 +1,23 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file>app.svg</file>
+    <file>buds.svg</file>
+    <file>check.svg</file>
+    <file>clickthrough.svg</file>
+    <file>despawn.svg</file>
+    <file>duplicate.svg</file>
+    <file>exit.svg</file>
+    <file>focus.svg</file>
+    <file>hide.svg</file>
+    <file>interact.svg</file>
+    <file>pause.svg</file>
+    <file>rescue.svg</file>
+    <file>resize.svg</file>
+    <file>resume.svg</file>
+    <file>settings.svg</file>
+    <file>show.svg</file>
+    <file>sleep.svg</file>
+    <file>spawn.svg</file>
+    <file>wake.svg</file>
+  </qresource>
+</RCC>

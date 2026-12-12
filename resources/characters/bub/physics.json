@@ -1,0 +1,15 @@
+{
+  "halfWidth": 49,
+  "halfHeight": 46,
+  "gravity": 2500,
+  "airResistance": 0.25,
+  "friction": 9,
+  "bounciness": 0.4,
+  "maxSpeed": 3400,
+  "acceleration": 420,
+  "jellyFrequency": 3.1,
+  "jellyDamping": 0.24,
+  "impactSquash": 0.0058,
+  "fallStretch": 0.17,
+  "lean": 0.00016
+}

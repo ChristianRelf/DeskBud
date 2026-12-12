@@ -1,0 +1,25 @@
+{
+  "actions": {
+    "idle": "breathe", "walk": "walk", "run": "run", "rise": "rise", "fall": "fall", "tumble": "tumble", "held": "dangle",
+    "land": "land", "sit": "sit", "sleep": "sleep", "blink": "blink",
+    "fallAsleep": "fallAsleep", "wake": "wake", "yawn": "yawn", "stretch": "stretch", "lookAround": "lookAround",
+    "poke": ["pokeGiggle", "pokeStartle"], "pokeAnnoyed": "pokeGrumble",
+    "wave": "wave", "hop": "hop", "jump": "jump", "dance": "dance", "celebrate": "celebrate",
+    "emotion.happy": "faceHappy", "emotion.annoyed": "faceAnnoyed", "emotion.surprised": "faceSurprised",
+    "emotion.tired": "faceTired", "emotion.sad": "faceSad", "emotion.sleeping": "faceAsleep"
+  },
+  "fallbacks": {
+    "run": "walk", "tumble": "fall", "rise": "fall", "fall": "idle", "held": "idle", "pokeAnnoyed": "poke",
+    "emotion.excited": "emotion.happy", "emotion.playful": "emotion.happy"
+  },
+  "blink": { "minInterval": 2.2, "maxInterval": 6.5, "doubleChance": 0.16 },
+  "interaction": { "petRegion": 0.62, "gazeRange": 420, "doubleClick": "celebrate" },
+  "menu": [
+    { "action": "wave", "label": "Wave" },
+    { "action": "dance", "label": "Dance" },
+    { "action": "jump", "label": "Jump" },
+    { "action": "celebrate", "label": "Celebrate" },
+    { "action": "stretch", "label": "Stretch" },
+    { "action": "lookAround", "label": "Look around" }
+  ]
+}

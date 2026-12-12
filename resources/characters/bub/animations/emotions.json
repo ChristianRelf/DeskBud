@@ -1,0 +1,19 @@
+{
+  "faceHappy": { "duration": 1, "loop": true, "fadeIn": 0.14, "suppressBlink": true, "tracks": {
+    "eye_left.morph.happy": 1, "eye_right.morph.happy": 1, "mouth.morph.open": 0.75,
+    "cheek_left.scaleX": 1.18, "cheek_left.scaleY": 1.18, "cheek_right.scaleX": 1.18, "cheek_right.scaleY": 1.18 } },
+  "faceAnnoyed": { "duration": 1, "loop": true, "fadeIn": 0.16, "fadeOut": 0.5, "tracks": {
+    "eyelid_left.morph.lowered": 0.36, "eyelid_right.morph.lowered": 0.36,
+    "eyelid_left.rotation": 15, "eyelid_right.rotation": -15, "mouth.morph.frown": 1 } },
+  "faceSurprised": { "duration": 1, "loop": true, "fadeIn": 0.05, "fadeOut": 0.25, "suppressBlink": true, "tracks": {
+    "eye_left.morph.wide": 1, "eye_right.morph.wide": 1, "mouth.morph.o": 1 } },
+  "faceTired": { "duration": 4, "loop": true, "fadeIn": 0.8, "fadeOut": 0.4, "tracks": {
+    "eyelid_left.morph.lowered": [[0, 0.42], [2.4, 0.62], [2.7, 0.4], [4, 0.42]],
+    "eyelid_right.morph.lowered": [[0, 0.42], [2.4, 0.62], [2.7, 0.4], [4, 0.42]],
+    "mouth.morph.flat": 0.8, "face.y": [[0, 1], [2.4, 3], [2.7, 0.5], [4, 1]] } },
+  "faceSad": { "duration": 1, "loop": true, "fadeIn": 0.3, "tracks": {
+    "eyelid_left.morph.lowered": 0.3, "eyelid_right.morph.lowered": 0.3,
+    "eyelid_left.rotation": -16, "eyelid_right.rotation": 16, "mouth.morph.frown": 1, "face.y": 2 } },
+  "faceAsleep": { "duration": 1, "loop": true, "fadeIn": 0.7, "fadeOut": 0.12, "suppressBlink": true, "tracks": {
+    "eye_left.morph.closed": 1, "eye_right.morph.closed": 1, "mouth.morph.o": 0.35, "mouth.scaleX": 0.85, "mouth.scaleY": 0.85 } }
+}
