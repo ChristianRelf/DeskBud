@@ -30,5 +30,5 @@ AbstractButton {
     property bool used: false
     onPressed: used = true
     onHoveredChanged: if (!hovered) used = false
-    Tip { text: button.hint; visible: button.hovered && button.hint && !button.used }
+    Tip { text: button.hint; shown: button.hovered && !button.used }
 }

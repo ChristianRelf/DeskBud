@@ -58,7 +58,7 @@ const Shape& shapeFor(ParticleKind kind)
 
 } // namespace
 
-void ParticleSystem::emit(ParticleKind kind, Vec2 position, float k, int count, Random& random)
+void ParticleSystem::emit(ParticleKind kind, Vec2 position, float k, int count, Random& random, float scale)
 {
     for (int i = 0; i < count && m_particles.size() < kCapacity; ++i) {
         Particle p{};
@@ -96,6 +96,7 @@ void ParticleSystem::emit(ParticleKind kind, Vec2 position, float k, int count, 
             break;
         }
         }
+        p.size *= scale;
         m_particles.push_back(p);
     }
 }

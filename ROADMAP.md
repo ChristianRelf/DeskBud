@@ -65,16 +65,20 @@ Partly in place already: petting, moods, personality, autonomous behaviour, seve
 - [ ] Settings for audio and the editor, with the features they belong to
 - [ ] Outfits
 
-## Phase 4: creator tools
+## Phase 4: creator tools (in progress)
 
-- [ ] Animation Studio with timeline, curves, onion skin and inverse kinematics
+- [x] Animation Studio: library, posing with the mouse, timeline, easing curves, onion skin, mirroring, effects, live preview
+- [x] Animations in the Interact menu, on their own, or in place of a built-in action
+- [ ] Animation Studio: inverse kinematics, bone limits, loop range, sound markers, conditional transitions
 - [ ] Behaviour Editor and sandboxed Lua scripts
 - [ ] Drawing Studio and image-based parts
 
 ## Phase 5: desktop ecosystem
 
 - [ ] Furniture, toys and layouts
-- [ ] Packages: `.deskbud`, `.budanim`, `.budwear`, `.budprop`, `.budbrain`, `.budscene`, `.budtheme`, with validation and migrations
+- [x] Packages for Buds (`.deskbud`) and animations (`.budanim`), with validation
+- [x] Workshop page: sets of animations, adding from a file, saving to a file
+- [ ] Packages: `.budwear`, `.budprop`, `.budbrain`, `.budscene`, `.budtheme`, and migrations between format versions
 - [ ] Discover and Assets
 
 ## Phase 6: release
@@ -82,4 +86,4 @@ Partly in place already: petting, moods, personality, autonomous behaviour, seve
 - [ ] Installers, automated builds, updates
 - [ ] Native Wayland support where compositors allow it
 - [ ] Accessibility and translations
-- [ ] Steam Workshop
+- [ ] Steam Workshop (needs a Steamworks account and application id)

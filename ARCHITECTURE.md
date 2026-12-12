@@ -40,9 +40,20 @@ Pages are QML and contain no logic beyond presentation. What they show and chang
 - `CharacterCatalog` lists every installed character. Built-in ones are never overwritten; editing one creates a copy.
 - `CharacterEditor` holds the open character as a set of JSON documents. Every edit is applied to a copy, loaded with the same validation as any other character, and only then becomes a step in the undo history. A document that would not load can therefore never be reached. A drag or a slider movement is one step.
 
+- `AnimationEditor` edits the clips of the character that is open in `CharacterEditor`, through the same undo history and validation. `ClipEdits` holds the changes to keys as plain functions on JSON, and `ClipUses` decides when a clip plays: in the Interact menu, on its own, or in place of a built-in action.
+- `Workshop` opens, installs and saves packages, and lists the sets of animations.
+
 Saving writes to a staging folder and swaps it in, so an interrupted save leaves the previous version intact. The runtime then reloads the character, and Buds that use it change in place without losing their position or mood.
 
 Previews (`BudPreview`) run a real `Companion` on a desktop the size of the preview, so what moves there is what moves on the desktop.
+
+### Packages
+
+A `.deskbud` or `.budanim` file is a ZIP archive of the JSON documents described in [CHARACTER_FORMAT.md](CHARACTER_FORMAT.md#sharing). They come from strangers, so `engine/assets` treats them that way:
+
+- `ZipArchive` unpacks in memory and checks every offset, size, checksum and name. It refuses encrypted archives, more than 1024 files, files above 8 MB and anything that unpacks to more than 64 MB.
+- `BudPackage` accepts only the file names a character or a set of animations can have, so there is no path to escape from and nothing to run. The contents pass the same validation as an installed character.
+- Nothing is written before the person has seen a preview and agreed. Installed copies get an identity of their own unless they replace an earlier version.
 
 ### The connection
 

@@ -17,13 +17,15 @@ struct Stage {
     bool autonomy = false;
     std::optional<Vec2> cursor;
     Habits habits;
+    Touch touch;
+    Effects effects;
     bool shadows = true;
 
     explicit Stage(std::uint32_t seed = 1, CompanionState state = {.relativeX = 0.5f}) : companion(test::bub(), std::move(state), seed)
     {
         companion.placeOnFloor(desktop);
     }
-    World world() const { return {.desktop = desktop, .cursor = cursor, .autonomy = autonomy, .habits = habits, .shadows = shadows, .time = time}; }
+    World world() const { return {.desktop = desktop, .cursor = cursor, .autonomy = autonomy, .habits = habits, .touch = touch, .effects = effects, .shadows = shadows, .time = time}; }
     void run(float seconds, float fps = 60)
     {
         for (float t = 0; t < seconds; t += 1.0f / fps) {
@@ -203,6 +205,102 @@ private Q_SLOTS:
         Mesh mesh;
         stage.companion.render({}, mesh);
         QVERIFY(!mesh.vertices.empty());
+    }
+
+    void loopingAnimationsEndWhenUsedAsAnAction()
+    {
+        auto files = readCharacterFiles(test::bubDirectory());
+        QVERIFY(files);
+        files->documents[QStringLiteral("animations/own.json")] = {
+            {QStringLiteral("Spin"), QJsonObject{{QStringLiteral("duration"), 0.8}, {QStringLiteral("loop"), true}, {QStringLiteral("tracks"), QJsonObject{{QStringLiteral("body.rotation"), 9}}}}}};
+        const auto edited = loadCharacter(*files);
+        QVERIFY(edited);
+        Stage stage;
+        stage.run(1);
+        stage.companion.adopt(*edited);
+        const auto playing = [&] { // The action layer is the third.
+            const AnimationClip* clip = stage.companion.mixer().current(2);
+            return clip && clip->id == QStringLiteral("Spin");
+        };
+        QVERIFY(!stage.companion.performClip(QStringLiteral("Unknown")));
+        QVERIFY(stage.companion.performClip(QStringLiteral("Spin")));
+        stage.run(2);
+        QVERIFY(playing());
+        stage.run(2);
+        QVERIFY(!playing());
+    }
+
+    void touchCanBeTurnedOff()
+    {
+        Stage stage;
+        stage.touch = {.poke = false, .pet = false, .pickUp = false, .doubleClick = false};
+        stage.run(3);
+        const Vec2 spot = stage.companion.centre();
+        stage.companion.pointerPressed(spot, stage.world());
+        stage.companion.pointerReleased(spot, stage.world());
+        stage.companion.doubleClicked(stage.world());
+        QVERIFY(!stage.companion.mixer().current(2));
+        stage.companion.pointerPressed(spot, stage.world());
+        stage.companion.pointerMoved(spot - Vec2{0, 200}, stage.world());
+        stage.run(1);
+        QCOMPARE(stage.companion.body().mode(), BodyMode::Grounded);
+    }
+
+    void pickUpDelayIsAdjustable()
+    {
+        Stage stage;
+        stage.touch.holdDelay = 1.0;
+        stage.run(1);
+        stage.companion.pointerPressed(stage.companion.centre(), stage.world());
+        stage.run(0.8f);
+        QVERIFY(stage.companion.body().mode() != BodyMode::Held);
+        stage.run(0.4f);
+        QCOMPARE(stage.companion.body().mode(), BodyMode::Held);
+    }
+
+    void walkingAndTricksCanBeTurnedOff()
+    {
+        for (std::uint32_t seed = 1; seed <= 6; ++seed) {
+            Stage stage(seed);
+            stage.autonomy = true;
+            stage.habits = {.naps = false, .wander = false, .tricks = false};
+            stage.run(1);
+            const float x = stage.companion.centre().x;
+            for (int second = 0; second < 120; ++second) {
+                stage.run(1, 30);
+                QVERIFY(!stage.companion.mixer().current(2));
+                QVERIFY(std::abs(stage.companion.centre().x - x) < 1.0f);
+            }
+        }
+    }
+
+    void staminaSlowsTiring()
+    {
+        const auto energyAfter = [](float stamina) {
+            Stage stage;
+            stage.habits.stamina = stamina;
+            stage.run(120, 30);
+            return stage.companion.mood().energy();
+        };
+        QVERIFY(energyAfter(4.0f) > energyAfter(1.0f));
+        QVERIFY(energyAfter(1.0f) > energyAfter(0.25f));
+    }
+
+    void effectsCanBeTurnedOffOneByOne()
+    {
+        const auto vertices = [](Effects effects) {
+            Stage stage;
+            stage.effects = effects;
+            stage.run(1);
+            stage.companion.sleep();
+            stage.run(5);
+            Mesh mesh;
+            const float half = stage.companion.extent() * 0.5f; // Effects only show inside the window.
+            stage.companion.render(stage.companion.centre() - Vec2{half, half}, mesh);
+            return mesh.vertices.size();
+        };
+        QVERIFY(vertices({.snoozes = false}) < vertices({}));
+        QCOMPARE(vertices({.hearts = false}), vertices({}));
     }
 
     void snapshotRestoresPosition()

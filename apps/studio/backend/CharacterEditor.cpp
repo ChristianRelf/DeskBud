@@ -118,7 +118,7 @@ bool CharacterEditor::save(const QString& name)
     QString directory = m_directory;
     if (isNew) {
         if (name.trimmed().isEmpty()) return false;
-        directory = m_catalog.claimIdentity(next, name.trimmed());
+        directory = claimIdentity(next, name.trimmed(), m_catalog.data().characters(), false);
     }
     if (const auto written = writeCharacterFiles(next, directory, m_catalog.data().staging()); !written) {
         Q_EMIT problem(tr("Your changes were not saved"), written.error().message);

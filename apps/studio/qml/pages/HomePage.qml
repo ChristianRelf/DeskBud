@@ -74,7 +74,7 @@ Item {
                     height: 122
                     hoverEnabled: true
                     Accessible.name: qsTr("New Bud")
-                    onClicked: Nav.createRequested(false)
+                    onClicked: Nav.createRequested(false, "edit")
                     background: Rectangle { radius: Theme.radiusLarge; color: create.hovered ? Theme.accentSoft : "transparent"; border.color: create.hovered ? Qt.alpha(Theme.accent, 0.6) : Theme.border; Behavior on color { ColorAnimation { duration: Theme.quick } } FocusRing { control: create } }
                     contentItem: Item {
                         Icon { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 28 } size: 34; name: "spawn"; colour: Theme.accentText; rotation: create.hovered ? 90 : 0; Behavior on rotation { NumberAnimation { duration: Theme.soft; easing.type: Easing.OutBack } } }

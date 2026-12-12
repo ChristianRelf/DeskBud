@@ -48,6 +48,19 @@ private Q_SLOTS:
         QCOMPARE(settings.gravity, 2.0);
     }
 
+    void nightMayCrossMidnight()
+    {
+        Settings settings; // 22 to 6
+        QVERIFY(settings.isNight(22) && settings.isNight(0) && settings.isNight(5));
+        QVERIFY(!settings.isNight(6) && !settings.isNight(21));
+        settings.nightStart = 1;
+        settings.nightEnd = 9;
+        QVERIFY(settings.isNight(1) && settings.isNight(8));
+        QVERIFY(!settings.isNight(0) && !settings.isNight(9));
+        settings.nightEnd = 1;
+        for (int hour = 0; hour < 24; ++hour) QVERIFY(!settings.isNight(hour));
+    }
+
     void everySettingRoundTripsThroughJson()
     {
         Settings changed;

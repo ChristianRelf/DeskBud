@@ -22,6 +22,7 @@ public:
     InteractionTracker() = default;
     explicit InteractionTracker(Settings settings) : m_settings(settings) {}
 
+    void configure(const Settings& settings) { m_settings = settings; } // Takes effect at once, even during a press.
     void press(Vec2 position, double time);
     // Returns the press position when this movement starts a drag.
     [[nodiscard]] std::optional<Vec2> move(Vec2 position, double time);

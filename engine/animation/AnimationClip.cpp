@@ -16,4 +16,9 @@ float AnimationTrack::sample(float time) const
     return lerp(from.value, to.value, from.easing.evaluate((time - from.time) / span));
 }
 
+void AnimationClip::applyTo(Pose& pose, float time) const
+{
+    for (const AnimationTrack& track : tracks) pose.values[static_cast<std::size_t>(track.channel)] = track.sample(time);
+}
+
 } // namespace deskbud

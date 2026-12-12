@@ -13,7 +13,7 @@ struct RigFrame {
     Vec2 ground;              // Device position directly below the character on the ground.
     float groundHeight = 0.0f; // Distance from feet to ground in rig units.
     float groundScale = 1.0f; // Pixels per unit for grounded nodes.
-    bool shadows = true;      // Whether grounded nodes are drawn at all.
+    float shadows = 1.0f;     // Opacity of grounded nodes.
     std::span<const float> swing; // Extra rotation per node from spring bones, in radians.
 };
 

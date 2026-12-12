@@ -21,27 +21,7 @@ Item {
         anchors { fill: parent; margins: 16 }
         spacing: 12
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 4
-            spacing: 4
-            TextLabel { text: root.editor.details.name ?? ""; font.pixelSize: 20; font.weight: Font.DemiBold; font.letterSpacing: -0.3; Layout.maximumWidth: 280 }
-            Rectangle {
-                Layout.leftMargin: 6
-                width: 8
-                height: 8
-                radius: 4
-                color: Theme.accent
-                opacity: root.editor.unsaved ? 1 : 0
-                scale: root.editor.unsaved ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.quick } }
-                Behavior on scale { NumberAnimation { duration: Theme.soft; easing.type: Easing.OutBack } }
-                HoverHandler { id: dot }
-                Tip { text: qsTr("Unsaved changes"); visible: dot.hovered && root.editor.unsaved }
-            }
-            Item { Layout.fillWidth: true }
-            IconButton { iconName: "undo"; hint: root.editor.canUndo ? qsTr("Undo: %1").arg(root.editor.undoText) : qsTr("Undo"); enabled: root.editor.canUndo; onClicked: root.editor.undo() }
-            IconButton { iconName: "redo"; hint: root.editor.canRedo ? qsTr("Redo: %1").arg(root.editor.redoText) : qsTr("Redo"); enabled: root.editor.canRedo; onClicked: root.editor.redo() }
+        DocumentBar {
             IconButton {
                 iconName: "more"
                 hint: qsTr("More")
@@ -49,12 +29,12 @@ Item {
                 ActionMenu {
                     id: more
                     ActionItem { text: qsTr("Put on desktop"); iconName: "spawn"; enabled: root.editor.characterId && !root.editor.unsaved && Studio.runtime.connected; onTriggered: Nav.spawnRequested(root.editor.characterId, root.editor.details.name) }
+                    ActionItem { text: qsTr("Save as file…"); iconName: "share"; enabled: root.editor.characterId && !root.editor.unsaved; onTriggered: Nav.shareRequested("bud", root.editor.characterId, root.editor.details.name) }
                     ActionItem { text: qsTr("Save picture…"); iconName: "picture"; onTriggered: pictures.save(root.editor.character, root.editor.details.name) }
                     ActionItem { text: qsTr("Undo all changes"); iconName: "undo"; enabled: root.editor.unsaved && root.editor.characterId; onTriggered: root.editor.openCharacter(root.editor.characterId) }
                     ActionItem { text: qsTr("Close"); iconName: "close"; enabled: !root.editor.unsaved || !root.editor.canUndo; onTriggered: root.editor.closeCharacter() }
                 }
             }
-            ActionButton { Layout.leftMargin: 6; text: root.editor.needsName ? qsTr("Save as…") : qsTr("Save"); kind: ActionButton.Primary; enabled: root.editor.unsaved || root.editor.needsName; onClicked: Nav.saveRequested() }
         }
 
         GridLayout {

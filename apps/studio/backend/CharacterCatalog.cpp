@@ -4,8 +4,6 @@
 
 #include <QDir>
 #include <QFile>
-#include <QRegularExpression>
-#include <QUuid>
 
 namespace deskbud {
 
@@ -88,26 +86,13 @@ QVariantList CharacterCatalog::actions(const QString& id) const
     return result;
 }
 
-QString CharacterCatalog::claimIdentity(CharacterFiles& files, const QString& name) const
-{
-    static const QRegularExpression unsafe(u"[^a-z0-9]+"_s);
-    const QString code = QUuid::createUuid().toString(QUuid::Id128).left(8);
-    QString slug = name.toLower().replace(unsafe, u"-"_s).left(32);
-    QJsonObject manifest = files.document(u"manifest.json"_s);
-    manifest["id"_L1] = u"user."_s + code;
-    manifest["name"_L1] = name;
-    files.documents[u"manifest.json"_s] = manifest;
-    files.label = name;
-    return m_data.characters() + u'/' + (slug.isEmpty() || slug == u"-" ? u"bud"_s : slug) + u'-' + code;
-}
-
 QString CharacterCatalog::duplicate(const QString& id)
 {
     const Item* source = find(id);
     if (!source) return {};
     auto files = readCharacterFiles(source->entry.directory);
     if (files) {
-        const QString directory = claimIdentity(*files, tr("%1 copy").arg(source->entry.name));
+        const QString directory = claimIdentity(*files, tr("%1 copy").arg(source->entry.name), m_data.characters(), false);
         if (const auto written = writeCharacterFiles(*files, directory, m_data.staging()); !written) files = std::unexpected(written.error());
     }
     if (!files) {

@@ -84,6 +84,8 @@ Measured on Windows 11 with a Ryzen 5 7500F, an RTX 4060 Ti and a 180 Hz display
 
 In DeskBud Studio you recolour a Bud, give it ears, horns, a hat or glasses, and set its personality and how it moves. Not sure where to start? **Surprise me** makes one up. Everything can be undone, saving updates the Buds already on your desktop, and **Save picture** exports a transparent PNG.
 
+In the **Animation Studio** you teach it new moves: grab an arm, turn it, pick another moment and turn it again. A timeline with keys, curves, onion skin and effects is there when you want more. The **Workshop** has ready-made sets of animations, and saves your Buds and animations as files that friends can open. It all works offline.
+
 Underneath, a character is a folder of JSON files with vector artwork, animations, physics and personality. You can also write them by hand, and Bub is built with exactly the same format. This is a complete nod, with three hearts:
 
 ```json

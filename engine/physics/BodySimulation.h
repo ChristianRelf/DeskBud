@@ -36,6 +36,11 @@ struct PhysicsTuning {
     float throwStrength = 1.0f;
     float bounce = 1.0f;
     float wobble = 1.0f;
+    float airResistance = 1.0f;
+    float grip = 1.0f;
+    float tumble = 1.0f;
+    float topSpeed = 1.0f;
+    float limbSwing = 1.0f;
     bool secondaryMotion = true;
 };
 
@@ -97,7 +102,7 @@ private:
     void step(const DesktopSpace& desktop, const PhysicsTuning& tuning);
     void stepHeld();
     void stepAirborne(const DesktopSpace& desktop, const PhysicsTuning& tuning);
-    void stepGrounded(const DesktopSpace& desktop);
+    void stepGrounded(const DesktopSpace& desktop, const PhysicsTuning& tuning);
     void collideWalls(const DesktopSpace& desktop, const PhysicsTuning& tuning);
     void stepJelly(Vec2 acceleration);
     void wake();

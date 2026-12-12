@@ -8,19 +8,29 @@ ApplicationWindow {
 
     readonly property var runtime: Studio.runtime
     readonly property var editor: Studio.editor
+    readonly property bool editing: editor.open && (Nav.page === "editor" || Nav.page === "animation")
     property bool closing: false
     // The sidebar gives way on its own when the window is narrow.
     readonly property bool narrow: width < 900
 
     // Opens a character once any unsaved work has been dealt with.
-    function edit(characterId) {
-        Nav.page = "editor"
-        if (editor.open && editor.characterId === characterId) return
-        settleChanges(() => editor.openCharacter(characterId))
+    function edit(characterId, page, next) {
+        Nav.page = page
+        if (editor.open && editor.characterId === characterId) return next?.()
+        settleChanges(() => { if (editor.openCharacter(characterId)) next?.() })
     }
-    function createBud(surprise) {
+    function addPack(packId, characterId) {
+        edit(characterId, "animation", () => {
+            const count = Studio.workshop.addToOpenBud(packId)
+            if (count === 0) return toast.show(qsTr("Nothing was added"), qsTr("%1 has none of the parts these animations move.").arg(editor.details.name), { problem: true })
+            Nav.animationTab = "library"
+            Studio.animation.playing = true
+            toast.show(count === 1 ? qsTr("1 animation added to %1").arg(editor.details.name) : qsTr("%1 animations added to %2").arg(count).arg(editor.details.name), qsTr("Save to keep them."), { actionText: qsTr("Undo"), action: () => editor.undo() })
+        })
+    }
+    function createBud(surprise, destination) {
         Nav.editorTab = "look"
-        Nav.page = "editor"
+        Nav.page = destination === "animate" ? "animation" : "editor"
         settleChanges(() => {
             editor.createNew()
             if (surprise) Ideas.surprise(editor)
@@ -48,7 +58,7 @@ ApplicationWindow {
     minimumWidth: 640
     minimumHeight: 520
     visible: true
-    title: editor.open && Nav.page === "editor" ? editor.details.name + (editor.unsaved ? " •" : "") + " – DeskBud Studio" : "DeskBud Studio"
+    title: editing ? editor.details.name + (editor.unsaved ? " •" : "") + " – DeskBud Studio" : "DeskBud Studio"
     color: Theme.background
     Behavior on color { ColorAnimation { duration: Theme.soft } }
 
@@ -76,7 +86,11 @@ ApplicationWindow {
 
     Connections {
         target: Studio
-        function onPageRequested(page) { Nav.open(page) }
+        function onPageRequested(page) {
+            if (!page.startsWith("import:")) return Nav.open(page)
+            Nav.open("workshop")
+            Studio.openFile(page.slice(7))
+        }
         function onPictureSaved(saved, path) {
             if (saved) toast.show(qsTr("Picture saved"), path)
             else toast.show(qsTr("The picture was not saved"), path, { problem: true })
@@ -84,8 +98,12 @@ ApplicationWindow {
     }
     Connections {
         target: Nav
-        function onEditRequested(characterId) { window.edit(characterId) }
-        function onCreateRequested(surprise) { window.createBud(surprise) }
+        function onEditRequested(characterId, page) { window.edit(characterId, page) }
+        function onCreateRequested(surprise, destination) { window.createBud(surprise, destination) }
+        function onAnimationNameRequested(current) { animationName.start(current) }
+        function onAddPackRequested(packId, characterId) { window.addPack(packId, characterId) }
+        function onImportRequested() { files.choose() }
+        function onShareRequested(kind, id, name) { files.save(kind, id, name) }
         function onSaveRequested() { window.save() }
         function onSpawnRequested(characterId, name) { window.spawn(characterId, name) }
         function onSearchRequested() { search.open() }
@@ -101,6 +119,15 @@ ApplicationWindow {
         function onProblem(title, message) { toast.show(title, message, { problem: true }) }
     }
     Connections {
+        target: Studio.workshop
+        function onProblem(title, message) { toast.show(title, message, { problem: true }) }
+        function onFileSaved(path) { toast.show(qsTr("File saved"), path) }
+        function onPackInstalled(name) { toast.show(qsTr("%1 is in your Workshop").arg(name), "", Nav.page === "workshop" ? {} : { actionText: qsTr("Open"), action: () => Nav.open("workshop") }) }
+        function onBudInstalled(id, name) {
+            toast.show(qsTr("%1 joined your Buds").arg(name), "", Studio.runtime.connected ? { actionText: qsTr("Put on desktop"), action: () => window.spawn(id, name) } : {})
+        }
+    }
+    Connections {
         target: Studio.editor
         function onProblem(title, message) { toast.show(title, message, { problem: true }) }
         function onSaved(id, name, isNew) {
@@ -110,10 +137,10 @@ ApplicationWindow {
         }
     }
 
-    Shortcut { sequences: [StandardKey.Save]; enabled: Nav.page === "editor" && window.editor.open; onActivated: window.save() }
-    Shortcut { sequences: [StandardKey.Undo]; enabled: Nav.page === "editor" && window.editor.canUndo; onActivated: window.editor.undo() }
-    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; enabled: Nav.page === "editor" && window.editor.canRedo; onActivated: window.editor.redo() }
-    Shortcut { sequences: [StandardKey.New]; onActivated: window.createBud(false) }
+    Shortcut { sequences: [StandardKey.Save]; enabled: window.editing; onActivated: window.save() }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: window.editing && window.editor.canUndo; onActivated: window.editor.undo() }
+    Shortcut { sequences: [StandardKey.Redo, "Ctrl+Y"]; enabled: window.editing && window.editor.canRedo; onActivated: window.editor.redo() }
+    Shortcut { sequences: [StandardKey.New]; onActivated: window.createBud(false, "edit") }
     Shortcut { sequences: [StandardKey.Preferences, "Ctrl+,"]; onActivated: Nav.page = "settings" }
     Shortcut { sequence: "Ctrl+K"; onActivated: search.opened ? search.close() : search.open() }
     Shortcut { sequence: "Ctrl+B"; onActivated: sidebar.toggle() }
@@ -169,6 +196,8 @@ ApplicationWindow {
             PageLoader { name: "active"; sourceComponent: ActivePage { } }
             PageLoader { name: "settings"; sourceComponent: SettingsPage { } }
             PageLoader { name: "editor"; sourceComponent: EditorPage { } }
+            PageLoader { name: "animation"; sourceComponent: AnimationPage { } }
+            PageLoader { name: "workshop"; sourceComponent: WorkshopPage { } }
 
             Toast { id: toast }
         }
@@ -176,6 +205,38 @@ ApplicationWindow {
 
     CommandPalette { id: search }
     MessageBox { id: question }
+    ImportDialog { }
+    PackageFiles { id: files }
+    MessageBox {
+        id: animationName
+
+        property bool isNew: false
+
+        function start(current) {
+            isNew = !current
+            animationField.source = current || qsTr("My animation")
+            ask(isNew ? qsTr("New animation") : qsTr("Rename animation"), "", [
+                { text: qsTr("Cancel"), kind: ActionButton.Ghost },
+                { text: isNew ? qsTr("Create") : qsTr("Rename"), kind: ActionButton.Primary, ready: () => animationField.text.trim().length > 0, act: finish }
+            ])
+            animationField.selectAll()
+            animationField.forceActiveFocus()
+        }
+        function finish() {
+            if (!isNew) return Studio.animation.rename(animationField.text)
+            Studio.animation.create(animationField.text)
+            Nav.animationTab = "pose"
+        }
+
+        InputField {
+            id: animationField
+            Layout.fillWidth: true
+            onCommitted: (text) => source = text
+            maximumLength: 40
+            placeholderText: qsTr("Name")
+            onAccepted: if (text.trim()) { animationName.close(); animationName.finish() }
+        }
+    }
     MessageBox {
         id: saveAs
 

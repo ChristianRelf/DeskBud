@@ -17,7 +17,7 @@ public:
     ParticleSystem() { m_particles.reserve(kCapacity); }
 
     // `position` is in device pixels; sizes and speeds scale with `pixelsPerUnit`.
-    void emit(ParticleKind kind, Vec2 position, float pixelsPerUnit, int count, Random& random);
+    void emit(ParticleKind kind, Vec2 position, float pixelsPerUnit, int count, Random& random, float scale = 1.0f);
     void advance(float dt);
     // Particles fade out towards the edges of a window of the given side, so none is ever cut off.
     void render(Vec2 origin, float side, Mesh& mesh);

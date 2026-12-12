@@ -35,7 +35,7 @@ void RigRenderer::build(const Rig& rig, Pose& pose, const RigFrame& frame, Mesh&
 
         const Colour inherited = node.parent >= 0 ? m_tints[static_cast<std::size_t>(node.parent)] : Colour{1, 1, 1, 1};
         m_tints[i] = {inherited.r * value(Property::Red), inherited.g * value(Property::Green), inherited.b * value(Property::Blue),
-                      inherited.a * node.opacity * clamp01(value(Property::Opacity)) * (grounded && !frame.shadows ? 0.0f : 1.0f - lift)};
+                      inherited.a * node.opacity * clamp01(value(Property::Opacity)) * (grounded ? frame.shadows * (1.0f - lift) : 1.0f)};
     }
 
     for (const int index : rig.drawOrder) {

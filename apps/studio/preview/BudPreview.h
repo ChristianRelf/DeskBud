@@ -33,6 +33,7 @@ public:
     void setInteractive(bool interactive);
 
     Q_INVOKABLE void perform(const QString& action);
+    Q_INVOKABLE void performClip(const QString& clip); // One particular animation.
     Q_INVOKABLE void drop(); // Falls in from the top of the stage.
 
 Q_SIGNALS:

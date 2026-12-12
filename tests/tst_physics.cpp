@@ -79,6 +79,27 @@ private Q_SLOTS:
         }
     }
 
+    void extremeSettingsStayOnScreenAndSettle()
+    {
+        const DesktopSpace desktop = test::singleMonitor();
+        const PhysicsSettings settings;
+        const PhysicsTuning wild{.gravity = 4, .throwStrength = 4, .bounce = 3, .wobble = 2.5f, .airResistance = 0, .grip = 0.1f, .tumble = 3, .topSpeed = 2};
+        const PhysicsTuning slow{.gravity = 0.1f, .bounce = 0, .wobble = 0, .airResistance = 10, .grip = 3, .tumble = 0, .topSpeed = 0.2f};
+        for (const PhysicsTuning& tuning : {wild, slow}) {
+            BodySimulation body(settings, 1.0f);
+            body.placeFeet({960, 500});
+            body.grab({960, 450});
+            body.release({9000, -9000}, desktop, tuning);
+            QVERIFY(length(body.state().velocity) <= settings.maxSpeed * tuning.topSpeed * 1.01f);
+            for (int i = 0; i < 60 * 60 && !body.asleep(); ++i) {
+                body.advance(1.0f / 60, desktop, tuning);
+                const Vec2 p = body.state().position;
+                QVERIFY2(p.x >= 0 && p.x <= 1920 && p.y <= 1032, qPrintable(QStringLiteral("%1, %2").arg(p.x).arg(p.y)));
+            }
+            QVERIFY(body.asleep());
+        }
+    }
+
     void survivesLongStalls()
     {
         const DesktopSpace desktop = test::singleMonitor();

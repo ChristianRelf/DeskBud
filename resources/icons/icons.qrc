@@ -1,6 +1,8 @@
 <RCC>
   <qresource prefix="/icons">
+    <file>animation.svg</file>
     <file>app.svg</file>
+    <file>autokey.svg</file>
     <file>back.svg</file>
     <file>backward.svg</file>
     <file>buds.svg</file>
@@ -9,6 +11,7 @@
     <file>close.svg</file>
     <file>desktop.svg</file>
     <file>despawn.svg</file>
+    <file>dice.svg</file>
     <file>down.svg</file>
     <file>duplicate.svg</file>
     <file>edit.svg</file>
@@ -17,34 +20,49 @@
     <file>folder.svg</file>
     <file>forward.svg</file>
     <file>gauge.svg</file>
+    <file>gravity.svg</file>
     <file>heart.svg</file>
     <file>hide.svg</file>
     <file>home.svg</file>
+    <file>import.svg</file>
     <file>info.svg</file>
     <file>interact.svg</file>
+    <file>key.svg</file>
+    <file>keyset.svg</file>
     <file>layers.svg</file>
     <file>look.svg</file>
     <file>mirror.svg</file>
     <file>more.svg</file>
+    <file>move.svg</file>
     <file>movement.svg</file>
+    <file>nextkey.svg</file>
+    <file>onion.svg</file>
     <file>pause.svg</file>
+    <file>picture.svg</file>
+    <file>previouskey.svg</file>
     <file>redo.svg</file>
+    <file>repeat.svg</file>
     <file>rescue.svg</file>
     <file>resize.svg</file>
     <file>resume.svg</file>
     <file>search.svg</file>
     <file>settings.svg</file>
+    <file>share.svg</file>
     <file>shield.svg</file>
     <file>show.svg</file>
+    <file>sidebar.svg</file>
     <file>sleep.svg</file>
+    <file>sparkle.svg</file>
     <file>spawn.svg</file>
+    <file>stepback.svg</file>
+    <file>stepforward.svg</file>
     <file>trash.svg</file>
+    <file>turn.svg</file>
     <file>undo.svg</file>
     <file>wake.svg</file>
     <file>warning.svg</file>
-    <file>sidebar.svg</file>
-    <file>dice.svg</file>
-    <file>picture.svg</file>
-    <file>gravity.svg</file>
+    <file>workshop.svg</file>
+    <file>zoomin.svg</file>
+    <file>zoomout.svg</file>
   </qresource>
 </RCC>

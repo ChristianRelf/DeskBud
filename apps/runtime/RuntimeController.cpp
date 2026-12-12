@@ -15,9 +15,10 @@ namespace {
 
 constexpr auto kDefaultCharacter = "deskbud.bub"_L1;
 constexpr std::size_t kMaxCompanions = 24;
-constexpr float kBatteryActiveRate = 30.0f;
 constexpr float kBatteryIdleRate = 15.0f;
 constexpr double kSaveInterval = 120.0;
+constexpr float kMinScale = 0.25f;
+constexpr float kMaxScale = 4.0f;
 
 } // namespace
 
@@ -75,6 +76,11 @@ World RuntimeController::world() const
                         .throwStrength = static_cast<float>(m_settings.throwStrength),
                         .bounce = static_cast<float>(m_settings.bounce),
                         .wobble = static_cast<float>(m_settings.wobble),
+                        .airResistance = static_cast<float>(m_settings.airResistance),
+                        .grip = static_cast<float>(m_settings.grip),
+                        .tumble = static_cast<float>(m_settings.tumble),
+                        .topSpeed = static_cast<float>(m_settings.topSpeed),
+                        .limbSwing = static_cast<float>(m_settings.limbSwing),
                         .secondaryMotion = !m_settings.reducedMotion},
             .autonomy = m_settings.autonomousMovement && !m_focusMode,
             .cursorAwareness = m_settings.cursorAwareness && !m_focusMode,
@@ -83,7 +89,30 @@ World RuntimeController::world() const
                        .walkSpeed = static_cast<float>(m_settings.walkSpeed),
                        .followCursor = m_settings.followCursor,
                        .naps = m_settings.naps,
-                       .night = m_night && m_settings.sleepyAtNight},
+                       .night = m_night && m_settings.sleepyAtNight,
+                       .wander = m_settings.wandering,
+                       .wanderDistance = static_cast<float>(m_settings.wanderDistance),
+                       .tricks = m_settings.tricks,
+                       .stamina = static_cast<float>(m_settings.stamina),
+                       .napLength = static_cast<float>(m_settings.napLength),
+                       .blinking = static_cast<float>(m_settings.blinking),
+                       .noticeDistance = static_cast<float>(m_settings.noticeDistance),
+                       .attention = static_cast<float>(m_settings.attention)},
+            .touch = {.poke = m_settings.poking,
+                      .pet = m_settings.petting,
+                      .pickUp = m_settings.pickingUp,
+                      .doubleClick = m_settings.doubleClick,
+                      .patience = static_cast<float>(m_settings.patience),
+                      .petEffort = static_cast<float>(m_settings.petEffort),
+                      .holdDelay = m_settings.holdDelay,
+                      .dragDistance = static_cast<float>(m_settings.dragDistance)},
+            .effects = {.hearts = m_settings.hearts,
+                        .dust = m_settings.dust,
+                        .stars = m_settings.stars,
+                        .snoozes = m_settings.snoozes,
+                        .amount = static_cast<float>(m_settings.effectAmount),
+                        .size = static_cast<float>(m_settings.effectSize),
+                        .shadow = static_cast<float>(m_settings.shadowStrength)},
             .shadows = m_settings.shadows,
             .time = monotonicSeconds()};
 }
@@ -118,7 +147,8 @@ bool RuntimeController::spawn(const QString& characterId)
 {
     CompanionState state;
     state.characterId = characterId;
-    state.scale = static_cast<float>(m_settings.defaultScale);
+    const auto variety = static_cast<float>(m_settings.sizeVariety);
+    state.scale = std::clamp(static_cast<float>(m_settings.defaultScale) * (1.0f + Random().range(-variety, variety)), kMinScale, kMaxScale);
     if (!addCompanion(std::move(state), false)) return false;
     bringBack(*m_windows.back());
     updateVisibility();
@@ -152,7 +182,7 @@ void RuntimeController::despawnAll()
 
 void RuntimeController::resize(CompanionWindow& window, float scale)
 {
-    window.companion().setScale(std::clamp(scale, 0.25f, 4.0f));
+    window.companion().setScale(std::clamp(scale, kMinScale, kMaxScale));
     window.present();
     requestFrame();
 }
@@ -240,6 +270,7 @@ void RuntimeController::changeSettings(const std::function<void(Settings&)>& cha
         applySettings(*window);
         window->present();
     }
+    observeSurroundings(); // The hours of the night may have changed.
     refreshMonitors();
     updateVisibility();
     requestFrame();
@@ -248,7 +279,7 @@ void RuntimeController::changeSettings(const std::function<void(Settings&)>& cha
 void RuntimeController::applySettings(CompanionWindow& window)
 {
     window.setInputEnabled(!m_settings.clickThrough);
-    window.setBudOpacity(m_settings.opacity);
+    window.setBudOpacity(m_settings.opacity, m_settings.opacity * m_settings.sleepOpacity);
     window.setExcludedFromCapture(m_settings.hideInRecordings);
 }
 
@@ -256,6 +287,7 @@ std::vector<Monitor> RuntimeController::usableMonitors() const
 {
     std::vector<Monitor> monitors = m_platform->monitors();
     if (m_settings.mainMonitorOnly && std::ranges::any_of(monitors, &Monitor::primary)) std::erase_if(monitors, [](const Monitor& m) { return !m.primary; });
+    for (Monitor& m : monitors) m.workArea.bottom -= std::min(static_cast<float>(m_settings.floorGap) * m.scale, m.workArea.height() * 0.5f);
     return monitors;
 }
 
@@ -290,8 +322,7 @@ void RuntimeController::refreshMonitors()
 void RuntimeController::observeSurroundings()
 {
     m_onBattery = m_platform->onBattery();
-    const int hour = QTime::currentTime().hour();
-    m_night = hour >= 22 || hour < 6;
+    m_night = m_settings.isNight(QTime::currentTime().hour());
 }
 
 void RuntimeController::housekeeping()
@@ -321,14 +352,16 @@ void RuntimeController::tick()
 
     const auto resting = static_cast<float>(m_settings.restingFrameRate);
     const bool saving = m_onBattery && m_settings.batterySaver;
+    const auto sleeping = static_cast<float>(m_settings.sleepingFrameRate);
+    const auto batteryRate = static_cast<float>(m_settings.batteryFrameRate);
     const float idleRate = saving ? std::min(kBatteryIdleRate, resting) : resting;
     float fastest = 0.0f;
     int vertices = 0;
     for (const auto& window : m_windows) {
         const float refresh = m_desktop.monitorNear(window->companion().centre()).refreshRate;
         const float limit = m_settings.frameLimit > 0 ? static_cast<float>(m_settings.frameLimit) : refresh;
-        const float activeRate = std::min({refresh, limit, saving ? kBatteryActiveRate : refresh});
-        fastest = std::max(fastest, window->advance(dt, activeRate, std::min(idleRate, activeRate)));
+        const float activeRate = std::min({refresh, limit, saving ? batteryRate : refresh});
+        fastest = std::max(fastest, window->advance(dt, activeRate, std::min(idleRate, activeRate), sleeping));
         vertices += window->vertexCount();
     }
     if (m_monitor) {

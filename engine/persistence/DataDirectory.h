@@ -15,6 +15,8 @@ struct DataDirectory {
     [[nodiscard]] QString characters() const;        // Created or installed by the user.
     [[nodiscard]] QString staging() const;
     [[nodiscard]] QStringList characterSearchPath() const;
+    [[nodiscard]] QString animations() const;        // Packs added to the Workshop.
+    [[nodiscard]] QStringList animationSearchPath() const;
     // Local socket names, unique to this directory so separate profiles never talk to each other.
     [[nodiscard]] QString socketName(const QString& purpose) const;
 };

@@ -27,5 +27,5 @@ AbstractButton {
             Behavior on anchors.margins { NumberAnimation { duration: 80 } }
         }
     }
-    Tip { text: swatch.hint; visible: swatch.hovered && swatch.hint }
+    Tip { text: swatch.hint; shown: swatch.hovered }
 }

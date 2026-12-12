@@ -36,12 +36,15 @@ if(DESKBUD_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
-# Characters ship as plain files: Bub uses exactly the format users author.
+# Characters and animation packs ship as plain files, in exactly the format users author.
 add_custom_target(deskbud_resources ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
             ${CMAKE_SOURCE_DIR}/resources/characters
             ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources/characters
-    COMMENT "Copying character resources")
+    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+            ${CMAKE_SOURCE_DIR}/resources/animations
+            ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/resources/animations
+    COMMENT "Copying characters and animations")
 add_dependencies(deskbud-runtime deskbud_resources)
 add_dependencies(deskbud-studio deskbud_resources)
 add_dependencies(budsheet deskbud_resources)

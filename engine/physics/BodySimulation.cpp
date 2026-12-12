@@ -94,11 +94,11 @@ void BodySimulation::release(Vec2 velocity, const DesktopSpace& desktop, const P
 {
     if (m_mode != BodyMode::Held) return;
     Vec2 thrown = velocity * tuning.throwStrength;
-    const float limit = m_settings.maxSpeed * m_pixelsPerUnit;
+    const float limit = m_settings.maxSpeed * tuning.topSpeed * m_pixelsPerUnit;
     if (const float speed = length(thrown); speed > limit) thrown *= limit / speed;
     m_current.velocity = thrown;
     // A moving hand adds a little tumble.
-    m_current.spin = std::clamp(m_current.spin + thrown.x / (m_settings.halfHeight * m_pixelsPerUnit) * 0.18f, -14.0f, 14.0f);
+    m_current.spin = std::clamp(m_current.spin + thrown.x / (m_settings.halfHeight * m_pixelsPerUnit) * 0.18f * tuning.tumble, -14.0f, 14.0f);
     m_current.angle = wrapAngle(m_current.angle);
     if (!desktop.isEmpty()) m_current.position = desktop.clampInside(m_current.position, verticalExtent() + 1.0f);
     m_previous = m_current;
@@ -163,7 +163,7 @@ void BodySimulation::step(const DesktopSpace& desktop, const PhysicsTuning& tuni
     switch (m_mode) {
     case BodyMode::Held: stepHeld(); break;
     case BodyMode::Airborne: stepAirborne(desktop, tuning); break;
-    case BodyMode::Grounded: stepGrounded(desktop); break;
+    case BodyMode::Grounded: stepGrounded(desktop, tuning); break;
     }
     const Vec2 raw = (m_current.velocity - velocityBefore) / (kStep * m_pixelsPerUnit);
     m_acceleration = lerp(m_acceleration, raw, approachFactor(40.0f, kStep));
@@ -247,8 +247,8 @@ void BodySimulation::stepAirborne(const DesktopSpace& desktop, const PhysicsTuni
     const float k = m_pixelsPerUnit;
     Vec2& velocity = m_current.velocity;
     velocity.y += m_settings.gravity * tuning.gravity * k * kStep;
-    velocity *= std::exp(-m_settings.airResistance * kStep);
-    const float limit = m_settings.maxSpeed * k;
+    velocity *= std::exp(-m_settings.airResistance * tuning.airResistance * kStep);
+    const float limit = m_settings.maxSpeed * tuning.topSpeed * k;
     if (const float speed = length(velocity); speed > limit) velocity *= limit / speed;
 
     const float feetBefore = feet().y;
@@ -277,7 +277,7 @@ void BodySimulation::stepAirborne(const DesktopSpace& desktop, const PhysicsTuni
     const float bounce = std::min(0.85f, m_settings.bounciness * tuning.bounce);
     m_current.squashSpeed -= std::min(speed * m_settings.impactSquash * m_wobble, 13.0f);
     // Ground friction converts sideways speed into a roll.
-    m_current.spin = lerp(m_current.spin, velocity.x / (m_settings.halfHeight * k), 0.35f);
+    m_current.spin = lerp(m_current.spin, velocity.x / (m_settings.halfHeight * k) * tuning.tumble, 0.35f);
     velocity.x *= 0.78f;
     const bool settled = speed * bounce < m_settings.minBounceSpeed * 0.5f || speed < m_settings.minBounceSpeed;
     velocity.y = settled ? 0.0f : -velocity.y * bounce;
@@ -288,7 +288,7 @@ void BodySimulation::stepAirborne(const DesktopSpace& desktop, const PhysicsTuni
     m_impacts.push_back({Impact::Surface::Floor, speed, settled});
 }
 
-void BodySimulation::stepGrounded(const DesktopSpace& desktop)
+void BodySimulation::stepGrounded(const DesktopSpace& desktop, const PhysicsTuning& tuning)
 {
     const float k = m_pixelsPerUnit;
     const float target = m_walkSpeed * k;
@@ -297,7 +297,7 @@ void BodySimulation::stepGrounded(const DesktopSpace& desktop)
         const float change = m_settings.acceleration * k * kStep;
         speed += std::clamp(target - speed, -change, change);
     } else {
-        speed *= std::exp(-m_settings.friction * kStep);
+        speed *= std::exp(-m_settings.friction * tuning.grip * kStep);
     }
     m_current.velocity.y = 0.0f;
     m_current.position.x += speed * kStep;

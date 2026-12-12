@@ -48,8 +48,8 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            TextLabel { text: root.title; font.weight: Font.Medium; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-            TextLabel { visible: root.message; text: root.message; color: Theme.secondary; font.pixelSize: Theme.small; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 5 }
+            TextLabel { text: root.title; font.weight: Font.Medium; Layout.fillWidth: true; wrapMode: Text.WrapAtWordBoundaryOrAnywhere }
+            TextLabel { visible: root.message; text: root.message; color: Theme.secondary; font.pixelSize: Theme.small; Layout.fillWidth: true; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 5 }
         }
         ActionButton {
             visible: root.actionText

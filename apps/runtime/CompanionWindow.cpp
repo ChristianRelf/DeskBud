@@ -8,7 +8,7 @@ namespace deskbud {
 
 namespace {
 constexpr float kLivelyRate = 60.0f;
-constexpr float kRestingRate = 12.0f; // Slow breathing while asleep.
+constexpr double kFadePerSecond = 1.2; // Between awake and asleep.
 }
 
 CompanionWindow::CompanionWindow(std::unique_ptr<Companion> companion, DesktopPlatform& platform, WorldSource world, bool alwaysOnTop)
@@ -22,7 +22,7 @@ CompanionWindow::CompanionWindow(std::unique_ptr<Companion> companion, DesktopPl
 
 CompanionWindow::~CompanionWindow() = default;
 
-float CompanionWindow::advance(float dt, float activeRate, float idleRate)
+float CompanionWindow::advance(float dt, float activeRate, float idleRate, float restingRate)
 {
     if (!m_shown || m_paused) return 0.0f;
     const auto rateFor = [&](Companion::Activity activity) {
@@ -30,7 +30,7 @@ float CompanionWindow::advance(float dt, float activeRate, float idleRate)
         case Companion::Activity::Moving: return activeRate;
         case Companion::Activity::Lively: return std::min(activeRate, kLivelyRate);
         case Companion::Activity::Idle: return idleRate;
-        case Companion::Activity::Resting: return std::min(idleRate, kRestingRate);
+        case Companion::Activity::Resting: return std::min(idleRate, restingRate);
         }
         return activeRate;
     };
@@ -38,6 +38,10 @@ float CompanionWindow::advance(float dt, float activeRate, float idleRate)
     // Another companion may be setting a faster pace; only redraw when this one is due.
     if (const float rate = rateFor(m_companion->activity()); m_waiting * rate < 0.8f) return rate;
     m_companion->update(std::min(m_waiting, 0.25f), m_world());
+    if (const double wanted = wantedOpacity(); m_opacity != wanted) {
+        const double step = kFadePerSecond * static_cast<double>(m_waiting);
+        applyOpacity(m_opacity + std::clamp(wanted - m_opacity, -step, step));
+    }
     m_waiting = 0.0f;
     present();
     return rateFor(m_companion->activity());
@@ -91,8 +95,18 @@ void CompanionWindow::setPaused(bool paused)
 
 void CompanionWindow::setAlwaysOnTop(bool alwaysOnTop) { m_platform.setAlwaysOnTop(*this, alwaysOnTop); }
 
-void CompanionWindow::setBudOpacity(double opacity)
+void CompanionWindow::setBudOpacity(double awake, double asleep)
 {
+    m_awakeOpacity = awake;
+    m_asleepOpacity = asleep;
+    applyOpacity(wantedOpacity());
+}
+
+double CompanionWindow::wantedOpacity() const { return m_companion->posture() == Companion::Posture::Sleeping ? m_asleepOpacity : m_awakeOpacity; }
+
+void CompanionWindow::applyOpacity(double opacity)
+{
+    m_opacity = opacity;
     // Flattened first, or overlapping parts would show through one another.
     QQmlProperty::write(m_item, QStringLiteral("layer.enabled"), opacity < 1.0);
     m_item->setOpacity(opacity);

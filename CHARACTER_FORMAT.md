@@ -74,7 +74,7 @@ Each file holds clips keyed by name; names must be unique across all files.
 }
 ```
 
-Clip fields: `duration`, `loop`, `fadeIn`, `fadeOut`, `priority` (a clip is not replaced by one of lower priority), `interruptible`, `suppressBlink`, and `strideLength` (distance covered per cycle, so feet match walking speed).
+Clip fields: `duration`, `loop`, `fadeIn`, `fadeOut`, `priority` (a clip is not replaced by one of lower priority), `interruptible`, `suppressBlink`, `strideLength` (distance covered per cycle, so feet match walking speed), and `fps` (the frames the Animation Studio snaps to, 30 by default; playback is always as smooth as the screen allows).
 
 Track names are `component.property` or `component.morph.name`. Properties are `x`, `y`, `rotation`, `scaleX`, `scaleY`, `skewX`, `opacity`, `red`, `green` and `blue`. Values are relative to the resting pose: offsets add, while scale, opacity and colour multiply, so their neutral value is 1.
 
@@ -106,3 +106,16 @@ Events: `jump:speed`, `squash:amount`, `hearts:n`, `stars:n`, `dust:n`.
 ```
 
 Kinds: `idle`, `wander`, `action`, `sit`, `sleep`, `followCursor`. Whenever a character finishes something, every behaviour that is not cooling down gets a score, and one is picked with a chance proportional to it. The score starts at `weight`. Each entry in `traits` scales it: an influence of 1 doubles it at trait value 100 and nearly removes it at 0. `tiredness` from 0 to 1 favours low energy and from 0 to -1 favours high energy. `duration` and `cooldown` are `[min, max]` seconds, and `actions` lists the slots an `action` behaviour chooses from.
+
+## Sharing
+
+DeskBud Studio saves and opens two kinds of file. Both are ordinary ZIP archives.
+
+| File | Contents |
+| --- | --- |
+| `.deskbud` | A character: the files listed at the top of this page |
+| `.budanim` | A set of animations: `manifest.json` and one or more `animations/*.json` |
+
+The manifest of a set has the same fields as that of a character. When a set is added to a Bud that lacks one of the parts its clips move, that movement is left out, so sets work best with the part names Bub uses. An archive may also hold a `thumbnail.png`, which is ignored. Any other file makes DeskBud refuse the whole package.
+
+Installed sets are folders in `animations` in the DeskBud data directory, next to `characters`.

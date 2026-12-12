@@ -7,10 +7,10 @@ using namespace Qt::StringLiterals;
 namespace {
 
 constexpr float kRunSpeed = 135.0f;         // Units per second at which walking becomes running.
-constexpr float kCursorInterest = 3.5f;     // Seconds a still cursor stays interesting.
 constexpr float kNightEnergy = 0.35f;
 constexpr float kSoftLanding = 420.0f;
 constexpr float kHardLanding = 1900.0f;
+constexpr float kLoopedAction = 3.0f;       // Seconds an action made of a looping animation goes on for.
 
 } // namespace
 
@@ -102,26 +102,26 @@ Vec2 Companion::toBodySpace(Vec2 position) const
 void Companion::pointerPressed(Vec2 position, const World& world)
 {
     m_interaction.press(position, world.time);
-    if (m_character->interaction.pokeable) m_body.nudge(-1.6f); // Immediate feedback, before we know what this press is.
+    if (world.touch.poke && m_character->interaction.pokeable) m_body.nudge(-1.6f); // Immediate feedback, before we know what this press is.
 }
 
 void Companion::pointerMoved(Vec2 position, const World& world)
 {
     if (m_interaction.pressed()) {
-        if (const auto start = m_interaction.move(position, world.time)) startDrag(*start);
+        if (const auto start = m_interaction.move(position, world.time)) startDrag(*start, world);
         if (m_body.mode() == BodyMode::Held) m_body.dragTo(position);
         return;
     }
     const InteractionSettings& settings = m_character->interaction;
     const float halfHeight = m_character->physics.halfHeight;
     const float fromTop = (toBodySpace(position).y + halfHeight) / (2.0f * halfHeight);
-    if (!settings.pettable || fromTop > settings.petRegion) return;
+    if (!world.touch.pet || !settings.pettable || fromTop > settings.petRegion) return;
     if (m_interaction.hover(position, world.time)) m_petTime = 0.7f;
 }
 
-void Companion::startDrag(Vec2 position)
+void Companion::startDrag(Vec2 position, const World& world)
 {
-    if (!m_character->interaction.draggable) return;
+    if (!world.touch.pickUp || !m_character->interaction.draggable) return;
     if (m_posture != Posture::Standing) m_posture = Posture::Standing;
     interruptTask(2.5f);
     m_mixer.stop(ActionLayer, 0.08f);
@@ -143,10 +143,10 @@ void Companion::pointerCancelled(const World& world)
     if (m_body.mode() == BodyMode::Held) m_body.release({}, world.desktop, world.physics);
 }
 
-void Companion::doubleClicked(const World&)
+void Companion::doubleClicked(const World& world)
 {
     const QString& action = m_character->interaction.doubleClickAction;
-    if (action.isEmpty()) return;
+    if (action.isEmpty() || !world.touch.doubleClick) return;
     wakeUp();
     interruptTask(1.5f);
     perform(action);
@@ -154,9 +154,9 @@ void Companion::doubleClicked(const World&)
 
 void Companion::poke(const World& world)
 {
-    if (!m_character->interaction.pokeable) return;
+    if (!world.touch.poke || !m_character->interaction.pokeable) return;
     m_body.nudge(-2.2f);
-    m_mood.poked(m_personality);
+    m_mood.poked(m_personality, world.touch.patience);
     if (m_posture == Posture::Sleeping) {
         m_mood.feel(Emotion::Surprised, 0.8f);
         wakeUp();
@@ -168,7 +168,7 @@ void Companion::poke(const World& world)
     interruptTask(annoyed ? 1.0f : 2.0f);
     perform(annoyed ? u"pokeAnnoyed"_s : u"poke"_s);
 
-    if (m_mood.annoyance() > 0.8f && world.autonomy) {
+    if (m_mood.annoyance() > 0.8f && world.autonomy && world.habits.wander) {
         // Enough is enough: walk off, away from the cursor.
         static const BehaviourRule leave{.id = u"leave"_s, .kind = BehaviourRule::Kind::Wander, .speed = 95.0f};
         const Vec2 position = m_body.state().position;
@@ -182,16 +182,34 @@ void Companion::poke(const World& world)
 
 void Companion::updateInteraction(const World& world)
 {
+    InteractionTracker::Settings settings;
+    settings.holdDelay = world.touch.holdDelay;
+    settings.dragThreshold = world.touch.dragDistance;
+    settings.petTravel *= world.touch.petEffort;
+    m_interaction.configure(settings);
     if (const auto start = m_interaction.poll(world.time)) {
-        startDrag(*start);
+        startDrag(*start, world);
         if (world.cursor && m_body.mode() == BodyMode::Held) m_body.dragTo(*world.cursor);
     }
 }
 
 bool Companion::perform(const QString& slot)
 {
-    const AnimationClip* clip = pickClip(slot);
-    return clip && m_mixer.play(ActionLayer, clip, {.restart = true});
+    return startAction(pickClip(slot), false);
+}
+
+bool Companion::performClip(const QString& clipId)
+{
+    const auto clip = m_character->clips.find(clipId);
+    return clip != m_character->clips.end() && startAction(&clip->second, true);
+}
+
+bool Companion::startAction(const AnimationClip* clip, bool force)
+{
+    if (!clip || !m_mixer.play(ActionLayer, clip, {.restart = true, .force = force})) return false;
+    // Whole rounds, but enough of them to be seen.
+    m_actionTime = clip->duration * std::ceil(kLoopedAction / clip->duration);
+    return true;
 }
 
 void Companion::sleep()
@@ -261,23 +279,23 @@ void Companion::beginTask(const Brain::Decision& decision, const World& world)
         const float half = m_character->physics.halfWidth * k;
         const float lo = span.left + half;
         const float hi = std::max(lo, span.right - half);
-        const float distance = m_random.range(90.0f, 420.0f) * k;
+        const float distance = m_random.range(90.0f, 420.0f) * world.habits.wanderDistance * k;
         // Prefer the direction with more room so characters do not linger in corners.
         const float direction = m_random.chance((hi - x) / std::max(1.0f, hi - lo)) ? 1.0f : -1.0f;
         m_task.targetX = std::clamp(x + direction * distance, lo, hi);
-        m_task.remaining = 30.0f; // Ends on arrival.
+        m_task.remaining = 30.0f * std::max(1.0f, world.habits.wanderDistance); // Ends on arrival.
         break;
     }
     case Kind::FollowCursor: break;
     case Kind::Action: {
         const auto& actions = decision.rule->actions;
         perform(actions[static_cast<std::size_t>(m_random.index(static_cast<int>(actions.size())))]);
-        if (const AnimationClip* clip = m_mixer.current(ActionLayer)) m_task.remaining += clip->duration;
+        if (const AnimationClip* clip = m_mixer.current(ActionLayer)) m_task.remaining += clip->loop ? m_actionTime : clip->duration;
         break;
     }
     case Kind::Sit: m_posture = Posture::Sitting; break;
     case Kind::Sleep: {
-        const float duration = decision.duration;
+        const float duration = decision.duration * world.habits.napLength;
         sleep();
         m_task = {decision.rule, duration, 0.0f, 0.0f};
         break;
@@ -315,8 +333,9 @@ void Companion::updateTask(float dt, const World& world)
     const Brain::Situation situation{
         .energy = m_mood.energy() * (world.habits.night ? kNightEnergy : 1.0f),
         .cursorAvailable = world.cursor.has_value() && world.cursorAwareness && world.habits.followCursor,
-        .movementAllowed = true,
-        .sleepAllowed = world.habits.naps};
+        .movementAllowed = world.habits.wander,
+        .sleepAllowed = world.habits.naps,
+        .actionsAllowed = world.habits.tricks};
     beginTask(m_brain.choose(situation, m_personality, m_random), world);
 }
 
@@ -339,10 +358,10 @@ void Companion::updateGaze(float dt, const World& world)
         m_lookTarget = {std::clamp(v.x, -0.8f, 0.8f), std::clamp(v.y, -0.7f, 0.7f)};
     } else {
         Vec2 target{};
-        const float range = m_character->interaction.gazeRange * k;
+        const float range = m_character->interaction.gazeRange * world.habits.noticeDistance * k;
         const Vec2 head = m_body.state().position - Vec2{0.0f, m_character->physics.halfHeight * 0.3f * k};
         const Vec2 offset = world.cursor ? *world.cursor - head : Vec2{};
-        const bool interested = world.cursorAwareness && world.cursor && m_cursorStill < kCursorInterest && length(offset) < range * 2.2f;
+        const bool interested = world.cursorAwareness && world.cursor && m_cursorStill < world.habits.attention && length(offset) < range * 2.2f;
         if (interested) {
             target = offset / range * 1.6f;
             if (const float len = length(target); len > 1.0f) target = target / len;
@@ -362,9 +381,9 @@ void Companion::updateGaze(float dt, const World& world)
     if (std::abs(m_facing - m_direction) < 0.01f) m_facing = m_direction;
 }
 
-void Companion::updateBlink(float dt)
+void Companion::updateBlink(float dt, const World& world)
 {
-    m_blinkTimer -= dt;
+    m_blinkTimer -= dt * world.habits.blinking;
     if (m_blinkTimer > 0.0f) return;
     const BlinkSettings& blink = m_character->blink;
     m_blinkTimer = m_random.chance(blink.doubleChance) ? 0.28f : m_random.range(blink.minInterval, blink.maxInterval);
@@ -409,9 +428,28 @@ void Companion::updateAnimation(float dt, const World& world)
     if (expression) m_mixer.play(FaceLayer, expression->front(), {.force = true});
     else m_mixer.stop(FaceLayer);
 
-    updateBlink(dt);
+    updateBlink(dt, world);
+    if (const AnimationClip* action = m_mixer.current(ActionLayer); action && action->loop) {
+        m_actionTime -= dt;
+        if (m_actionTime <= 0.0f) m_mixer.stop(ActionLayer);
+    }
     m_mixer.advance(dt);
     for (const QString& event : m_mixer.events()) handleAnimationEvent(event, world);
+}
+
+void Companion::emit(ParticleKind kind, Vec2 position, int count, const World& world)
+{
+    const Effects& effects = world.effects;
+    const bool wanted = kind == ParticleKind::Heart  ? effects.hearts
+                        : kind == ParticleKind::Dust ? effects.dust
+                        : kind == ParticleKind::Star ? effects.stars
+                                                     : effects.snoozes;
+    if (!world.particles || !wanted) return;
+    // Fractions become a chance of one more, so a single heart can still be made rarer.
+    const float amount = static_cast<float>(std::max(1, count)) * effects.amount;
+    const float whole = std::floor(amount);
+    const int total = static_cast<int>(whole) + (amount > whole && m_random.chance(amount - whole) ? 1 : 0);
+    m_particles.emit(kind, position, m_body.pixelsPerUnit(), total, m_random, effects.size);
 }
 
 void Companion::handleAnimationEvent(const QString& event, const World& world)
@@ -425,10 +463,9 @@ void Companion::handleAnimationEvent(const QString& event, const World& world)
     const Vec2 head = centre - Vec2{0.0f, m_character->physics.halfHeight * k};
     if (name == u"jump") m_body.jump(amount > 0.0f ? amount : 700.0f, 0.0f);
     else if (name == u"squash") m_body.nudge(amount);
-    else if (!world.particles) return;
-    else if (name == u"hearts") m_particles.emit(ParticleKind::Heart, head, k, std::max(1, static_cast<int>(amount)), m_random);
-    else if (name == u"stars") m_particles.emit(ParticleKind::Star, head, k, std::max(1, static_cast<int>(amount)), m_random);
-    else if (name == u"dust") m_particles.emit(ParticleKind::Dust, m_body.feet(), k, std::max(1, static_cast<int>(amount)), m_random);
+    else if (name == u"hearts") emit(ParticleKind::Heart, head, static_cast<int>(amount), world);
+    else if (name == u"stars") emit(ParticleKind::Star, head, static_cast<int>(amount), world);
+    else if (name == u"dust") emit(ParticleKind::Dust, m_body.feet(), static_cast<int>(amount), world);
 }
 
 void Companion::reactToImpacts(const World& world)
@@ -439,11 +476,11 @@ void Companion::reactToImpacts(const World& world)
             if (impact.speed > 700.0f) m_mood.feel(Emotion::Surprised, 0.5f);
             continue;
         }
-        if (impact.speed > kSoftLanding * 1.6f && world.particles)
-            m_particles.emit(ParticleKind::Dust, {m_body.state().position.x, m_body.groundY() - 3.0f * k}, k, impact.speed > kHardLanding ? 8 : 4, m_random);
+        if (impact.speed > kSoftLanding * 1.6f)
+            emit(ParticleKind::Dust, {m_body.state().position.x, m_body.groundY() - 3.0f * k}, impact.speed > kHardLanding ? 8 : 4, world);
         if (impact.speed > kHardLanding) {
             m_mood.feel(Emotion::Surprised, 0.7f);
-            if (world.particles) m_particles.emit(ParticleKind::Star, m_body.state().position - Vec2{0, m_character->physics.halfHeight * k}, k, 4, m_random);
+            emit(ParticleKind::Star, m_body.state().position - Vec2{0, m_character->physics.halfHeight * k}, 4, world);
         }
         if (impact.settled) {
             if (impact.speed > kSoftLanding || m_body.airTime() > 0.5f) perform(u"land"_s);
@@ -462,7 +499,7 @@ void Companion::update(float dt, const World& world)
 
     const bool asleep = m_posture == Posture::Sleeping;
     const bool moving = std::abs(m_body.state().velocity.x) > 5.0f;
-    m_mood.advance(dt, asleep, moving, m_personality);
+    m_mood.advance(dt, asleep, moving, m_personality, world.habits.stamina);
     m_brain.advance(dt);
     updateTask(dt, world);
 
@@ -483,19 +520,18 @@ void Companion::update(float dt, const World& world)
         m_petTime -= dt;
         m_mood.petted(dt, m_personality);
         if (m_posture == Posture::Standing && m_task.rule) interruptTask(2.0f);
-        if (m_effectTimer <= 0.0f && world.particles) {
-            const float k = m_body.pixelsPerUnit();
-            m_particles.emit(ParticleKind::Heart, m_body.state().position - Vec2{0, m_character->physics.halfHeight * 0.9f * k}, k, 1, m_random);
+        if (m_effectTimer <= 0.0f) {
+            emit(ParticleKind::Heart, m_body.state().position - Vec2{0, m_character->physics.halfHeight * 0.9f * m_body.pixelsPerUnit()}, 1, world);
             m_effectTimer = 0.45f;
         }
-    } else if (m_posture == Posture::Sleeping && m_effectTimer <= 0.0f && world.particles) {
+    } else if (m_posture == Posture::Sleeping && m_effectTimer <= 0.0f) {
         const float k = m_body.pixelsPerUnit();
         const Vec2 offset{m_character->physics.halfWidth * 0.55f * k, -m_character->physics.halfHeight * 0.55f * k};
-        m_particles.emit(ParticleKind::Snooze, m_body.state().position + offset, k, 1, m_random);
+        emit(ParticleKind::Snooze, m_body.state().position + offset, 1, world);
         m_effectTimer = 3.4f;
     }
     m_particles.advance(dt);
-    m_shadows = world.shadows;
+    m_shadows = world.shadows ? world.effects.shadow : 0.0f;
 
     updateGaze(dt, world);
     updateAnimation(dt, world);
@@ -503,7 +539,7 @@ void Companion::update(float dt, const World& world)
     if (world.physics.secondaryMotion) {
         const float gravity = std::max(1.0f, m_character->physics.gravity);
         const Vec2 apparent = Vec2{0.0f, 1.0f} - m_body.accelerationUnits() / gravity;
-        m_springs.advance(dt, rotated(apparent, -m_body.state().angle) - Vec2{0.0f, 1.0f});
+        m_springs.advance(dt, (rotated(apparent, -m_body.state().angle) - Vec2{0.0f, 1.0f}) * world.physics.limbSwing);
     } else {
         m_springs.reset();
     }

@@ -19,15 +19,19 @@ Popup {
             { text: qsTr("Home"), group: qsTr("Go to"), icon: "home", run: () => Nav.open("home") },
             { text: qsTr("My Buds"), group: qsTr("Go to"), icon: "buds", run: () => Nav.open("buds") },
             { text: qsTr("Character Editor"), group: qsTr("Go to"), icon: "edit", run: () => Nav.open("editor") },
+            { text: qsTr("Animation Studio"), group: qsTr("Go to"), icon: "animation", run: () => Nav.open("animation") },
+            { text: qsTr("Workshop"), group: qsTr("Go to"), icon: "workshop", run: () => Nav.open("workshop") },
             { text: qsTr("Active Buds"), group: qsTr("Go to"), icon: "desktop", run: () => Nav.open("active") },
-            { text: qsTr("New Bud"), group: qsTr("Create"), icon: "spawn", run: () => Nav.createRequested(false) },
-            { text: qsTr("Surprise me with a new Bud"), group: qsTr("Create"), icon: "dice", run: () => Nav.createRequested(true) }
+            { text: qsTr("New Bud"), group: qsTr("Create"), icon: "spawn", run: () => Nav.createRequested(false, "edit") },
+            { text: qsTr("Surprise me with a new Bud"), group: qsTr("Create"), icon: "dice", run: () => Nav.createRequested(true, "edit") },
+            { text: qsTr("Add a Bud or animations from a file"), group: qsTr("Create"), icon: "import", run: () => Nav.importRequested() }
         ]
         for (let row = 0; row < Studio.catalog.count; ++row) {
             const bud = Studio.catalog.entry(row)
             if (!bud.valid) continue
             if (runtime.connected) list.push({ text: qsTr("Put %1 on the desktop").arg(bud.name), group: qsTr("Buds"), icon: "spawn", run: () => Nav.spawnRequested(bud.id, bud.name) })
             list.push({ text: qsTr("Edit %1").arg(bud.name), group: qsTr("Buds"), icon: "edit", run: () => Nav.open("edit:" + bud.id) })
+            list.push({ text: qsTr("Animate %1").arg(bud.name), group: qsTr("Buds"), icon: "animation", run: () => Nav.open("animate:" + bud.id) })
         }
         if (runtime.connected) {
             const through = runtime.settings["desktop.clickThrough"] === true
@@ -40,7 +44,7 @@ Popup {
         }
         for (const section of Nav.settingsSections) list.push({ text: section.label, group: qsTr("Settings"), icon: section.icon, run: () => Nav.open("settings/" + section.name) })
         for (const section of Nav.settingsSections) for (const name of Nav.settingNames[section.name])
-            list.push({ text: name, group: section.label, icon: section.icon, detail: true, run: () => Nav.open("settings/" + section.name) })
+            list.push({ text: name, group: section.label, icon: section.icon, detail: true, run: () => Nav.open("settings/" + section.name + "/" + name) })
         list.push({ text: Theme.dark ? qsTr("Switch to light theme") : qsTr("Switch to dark theme"), group: qsTr("Settings"), icon: "look", run: () => Studio.preferences.theme = Theme.dark ? "light" : "dark" })
         return list
     }

@@ -9,6 +9,17 @@ namespace deskbud {
 
 using namespace Qt::StringLiterals;
 
+namespace {
+
+// Where installers and the build put the content that comes with DeskBud.
+QStringList shipped(const QString& kind)
+{
+    const QString program = QCoreApplication::applicationDirPath();
+    return {program + u"/resources/"_s + kind, program + u"/../share/deskbud/"_s + kind};
+}
+
+} // namespace
+
 DataDirectory DataDirectory::locate()
 {
     const QString custom = qEnvironmentVariable("DESKBUD_DATA_DIR");
@@ -18,11 +29,9 @@ DataDirectory DataDirectory::locate()
 QString DataDirectory::characters() const { return path + u"/characters"_s; }
 QString DataDirectory::staging() const { return path + u"/staging"_s; }
 
-QStringList DataDirectory::characterSearchPath() const
-{
-    const QString program = QCoreApplication::applicationDirPath();
-    return {characters(), program + u"/resources/characters"_s, program + u"/../share/deskbud/characters"_s};
-}
+QString DataDirectory::animations() const { return path + u"/animations"_s; }
+QStringList DataDirectory::characterSearchPath() const { return QStringList(characters()) + shipped(u"characters"_s); }
+QStringList DataDirectory::animationSearchPath() const { return QStringList(animations()) + shipped(u"animations"_s); }
 
 QString DataDirectory::socketName(const QString& purpose) const
 {

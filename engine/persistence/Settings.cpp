@@ -21,6 +21,12 @@ bool Settings::assign(const QString& key, const QJsonValue& value)
     return stored;
 }
 
+bool Settings::isNight(int hour) const
+{
+    if (nightStart <= nightEnd) return hour >= nightStart && hour < nightEnd;
+    return hour >= nightStart || hour < nightEnd;
+}
+
 QJsonObject Settings::toJson() const
 {
     QJsonObject result;

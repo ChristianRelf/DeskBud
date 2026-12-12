@@ -5,6 +5,8 @@ add_library(deskbud_engine STATIC
     animation/AnimationClip.h animation/AnimationClip.cpp
     animation/AnimationMixer.h animation/AnimationMixer.cpp
     assets/JsonReader.h assets/JsonReader.cpp
+    assets/ZipArchive.h assets/ZipArchive.cpp assets/Inflate.cpp
+    assets/BudPackage.h assets/BudPackage.cpp
     assets/CharacterFiles.h assets/CharacterFiles.cpp
     assets/CharacterLoader.h assets/CharacterLoader.cpp
     assets/CharacterLibrary.h assets/CharacterLibrary.cpp

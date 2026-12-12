@@ -6,14 +6,18 @@ import DeskBud.Backend
 ColumnLayout {
     id: root
 
+    property string iconName: "edit"
+    property string title: qsTr("Make a Bud your own")
+    property string destination: "edit"
+
     spacing: 34
     EmptyState {
         Layout.alignment: Qt.AlignHCenter
-        iconName: "edit"
-        title: qsTr("Make a Bud your own")
+        iconName: root.iconName
+        title: root.title
         note: qsTr("Start fresh, or pick one below.")
-        ActionButton { text: qsTr("New Bud"); iconName: "spawn"; kind: ActionButton.Primary; onClicked: Nav.createRequested(false) }
-        ActionButton { text: qsTr("Surprise me"); iconName: "dice"; onClicked: Nav.createRequested(true) }
+        ActionButton { text: qsTr("New Bud"); iconName: "spawn"; kind: ActionButton.Primary; onClicked: Nav.createRequested(false, root.destination) }
+        ActionButton { text: qsTr("Surprise me"); iconName: "dice"; onClicked: Nav.createRequested(true, root.destination) }
     }
     Flow {
         Layout.alignment: Qt.AlignHCenter
@@ -28,7 +32,7 @@ ColumnLayout {
                 required character
                 text: name
                 visible: character.valid
-                onClicked: Nav.open("edit:" + characterId)
+                onClicked: Nav.open(root.destination + ":" + characterId)
             }
         }
     }

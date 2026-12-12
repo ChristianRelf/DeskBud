@@ -65,6 +65,11 @@ public:
     Q_INVOKABLE void removePart();
     Q_INVOKABLE void reorderPart(int steps);
 
+    // For the other editors that work on the same character. The character must be open for files().
+    [[nodiscard]] const CharacterFiles& files() const { return m_history[static_cast<std::size_t>(m_position)].files; }
+    // Changes with the same gesture name become one undo step until endGesture().
+    bool edit(const QString& label, const QString& gesture, const std::function<void(CharacterFiles&)>& change);
+
     [[nodiscard]] bool isOpen() const { return m_position >= 0; }
     [[nodiscard]] QString characterId() const { return m_id; }
     [[nodiscard]] bool isUnsaved() const { return isOpen() && !(files() == m_saved); }
@@ -109,10 +114,7 @@ private:
 
     static constexpr std::size_t kMaxHistory = 300;
 
-    [[nodiscard]] const CharacterFiles& files() const { return m_history[static_cast<std::size_t>(m_position)].files; }
     void start(CharacterFiles files, const QString& id, const QString& directory, bool unsaved);
-    // Changes with the same gesture name become one undo step until endGesture().
-    bool edit(const QString& label, const QString& gesture, const std::function<void(CharacterFiles&)>& change);
     bool editDocument(const QString& label, const QString& gesture, const QString& path, const std::function<void(QJsonObject&)>& change);
     void editParts(const QString& label, const QString& gesture, const std::function<void(QJsonObject& part, bool mirrored)>& change);
     void travel(int steps);

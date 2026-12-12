@@ -56,5 +56,5 @@ AbstractButton {
             TextLabel { id: count; anchors.centerIn: parent; text: item.badge; font.pixelSize: item.compact ? 9 : Theme.caption; color: item.compact ? Theme.onAccent : Theme.secondary }
         }
     }
-    Tip { text: item.text; visible: item.compact && item.hovered; delay: 250; x: item.width + 8; y: (item.height - height) / 2 }
+    Tip { text: item.text; shown: item.compact && item.hovered; x: item.width + 8; y: (item.height - height) / 2 }
 }

@@ -14,16 +14,23 @@ deskbud_test(tst_input)
 deskbud_test(tst_persistence)
 deskbud_test(tst_physics)
 deskbud_test(tst_ipc)
+deskbud_test(tst_package)
 
 # Studio's editing code, without its interface.
-deskbud_test(tst_studio)
 set(_studio ${CMAKE_SOURCE_DIR}/apps/studio)
-target_sources(tst_studio PRIVATE
-    ${_studio}/backend/CharacterCatalog.h ${_studio}/backend/CharacterCatalog.cpp
-    ${_studio}/backend/CharacterEditor.h ${_studio}/backend/CharacterEditor.cpp
-    ${_studio}/backend/RigEdits.h ${_studio}/backend/RigEdits.cpp
-    ${_studio}/resources/studio.qrc)
-target_include_directories(tst_studio PRIVATE ${_studio}/backend)
-target_link_libraries(tst_studio PRIVATE deskbud_ui)
-set_target_properties(tst_studio PROPERTIES AUTORCC ON)
-add_dependencies(tst_studio deskbud-runtime) # Puts the built-in characters next to the test.
+foreach(_test tst_studio tst_animationeditor)
+    deskbud_test(${_test})
+    target_sources(${_test} PRIVATE
+        ${_studio}/backend/AnimationEditor.h ${_studio}/backend/AnimationEditor.cpp ${_studio}/backend/AnimationKeys.cpp
+        ${_studio}/backend/CharacterCatalog.h ${_studio}/backend/CharacterCatalog.cpp
+        ${_studio}/backend/CharacterEditor.h ${_studio}/backend/CharacterEditor.cpp
+        ${_studio}/backend/ClipEdits.h ${_studio}/backend/ClipEdits.cpp
+        ${_studio}/backend/ClipUses.h ${_studio}/backend/ClipUses.cpp
+        ${_studio}/backend/RigEdits.h ${_studio}/backend/RigEdits.cpp
+        ${_studio}/backend/Workshop.h ${_studio}/backend/Workshop.cpp
+        ${_studio}/resources/studio.qrc)
+    target_include_directories(${_test} PRIVATE ${_studio}/backend)
+    target_link_libraries(${_test} PRIVATE deskbud_ui)
+    set_target_properties(${_test} PROPERTIES AUTORCC ON)
+    add_dependencies(${_test} deskbud-runtime) # Puts the built-in characters and animations next to the test.
+endforeach()

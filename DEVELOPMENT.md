@@ -38,7 +38,7 @@ Set `DESKBUD_DATA_DIR` to a scratch folder. It separates settings, saved Buds, l
 | `--spawn [id]` | Adds a Bud |
 | `--hide`, `--show`, `--quit` | Control the running instance |
 
-`DeskBudStudio` sits next to the runtime and starts it when needed. `--page <name>` opens `home`, `buds`, `editor`, `active` or `settings`.
+`DeskBudStudio` sits next to the runtime and starts it when needed. `--page <name>` opens `home`, `buds`, `editor`, `animation`, `workshop`, `active` or `settings`, and the path of a `.deskbud` or `.budanim` file opens that file.
 
 Logs are in the `logs` folder of the data directory.
 
@@ -55,14 +55,15 @@ build\release\bin\budsheet.exe resources\characters\bub drag.png drag
 
 ## Tests
 
-Tests are in `tests/`, one executable per area. The engine has no dependency on a display, so a companion can be simulated for ten minutes in a fraction of a second; see `tst_companion.cpp`. Add a test there when fixing behaviour. `tst_studio.cpp` drives the character editor without its interface, and `tst_ipc.cpp` covers the connection between the two programs. Each suite also writes its results to `build/<config>/tests/<name>.txt`.
+Tests are in `tests/`, one executable per area. The engine has no dependency on a display, so a companion can be simulated for ten minutes in a fraction of a second; see `tst_companion.cpp`. Add a test there when fixing behaviour. `tst_studio.cpp` drives the character editor without its interface, `tst_animationeditor.cpp` does the same for the Animation Studio and the Workshop, `tst_package.cpp` feeds damaged and hostile archives to the package reader, and `tst_ipc.cpp` covers the connection between the two programs. Each suite also writes its results to `build/<config>/tests/<name>.txt`.
 
 Things that need a real desktop are checked by hand before a release: transparency, clicks passing through around the character, focus staying where it was, crossing monitors, hiding for fullscreen applications, and menus on each monitor scale.
 
 ## Conventions
 
 - QML files share one flat module. Colours, sizes and durations come from `Theme.qml`; animations use `Theme.quick` and `Theme.soft`, which are zero when the user turns animations off.
-- A setting needs an entry in `Settings::forEach`, a row in `SettingsPage.qml` and its name in `Nav.settingNames` so that search finds it.
+- A setting needs an entry in `Settings::forEach`, a row in `SettingsPage.qml` and its name in `Nav.settingNames` so that search finds it. Its default in `Settings` is also what the reset button goes back to.
+- Hints use `Tip` with `shown`, not `visible`, so that they follow the user's tooltip settings.
 - `engine/` must not include window or operating system headers; put those in `platform/`.
 - Failures that can be recovered from return `Result<T>`. Messages are written for the person who will read them.
 - Simulation code works in rig units and seconds; convert to pixels at the edge.

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-// A slider that follows `source` unless the user is holding it, with its value shown beside it.
+// A slider that follows `source` unless the user is holding it. The value beside it can be typed for precision.
 RowLayout {
     id: root
 
@@ -29,7 +29,7 @@ RowLayout {
         color: Theme.secondary
         Layout.preferredWidth: root.labelWidth
         HoverHandler { id: over }
-        Tip { text: root.hint; visible: over.hovered && root.hint }
+        Tip { text: root.hint; shown: over.hovered }
     }
     Slider {
         id: slider
@@ -41,6 +41,7 @@ RowLayout {
         from: root.from
         to: root.to
         stepSize: root.stepSize
+        snapMode: root.stepSize > 0 ? Slider.SnapAlways : Slider.NoSnap
         enabled: root.enabled
         opacity: enabled ? 1 : 0.4
         onMoved: root.moved(value)
@@ -71,11 +72,53 @@ RowLayout {
             FocusRing { control: slider; radius: 10 }
         }
     }
-    TextLabel {
+    TextInput {
+        id: entry
+
+        readonly property string number: (slider.value * root.displayFactor).toFixed(root.decimals)
+        property string before // What was there when typing began.
+
+        function apply() {
+            const typed = parseFloat(text.replace(",", "."))
+            if (text === before || isNaN(typed)) return
+            before = text
+            root.moved(Number(Math.min(root.to, Math.max(root.from, typed / root.displayFactor)).toFixed(4)))
+            root.finished()
+        }
+
         Layout.preferredWidth: root.valueWidth
-        horizontalAlignment: Text.AlignRight
-        text: (slider.value * root.displayFactor).toFixed(root.decimals) + root.suffix
+        horizontalAlignment: TextInput.AlignRight
+        verticalAlignment: TextInput.AlignVCenter
+        enabled: root.enabled
+        opacity: enabled ? 1 : 0.4
+        color: Theme.text
+        selectionColor: Theme.accent
+        selectedTextColor: Theme.onAccent
         font.features: { "tnum": 1 }
         font.pixelSize: Theme.small
+        maximumLength: 8
+        selectByMouse: true
+        activeFocusOnTab: true
+        Accessible.name: root.label
+
+        Binding on text { value: entry.number + root.suffix; when: !entry.activeFocus; restoreMode: Binding.RestoreNone }
+        onActiveFocusChanged: {
+            if (!activeFocus) return
+            text = before = number
+            Qt.callLater(selectAll)
+        }
+        onEditingFinished: { apply(); focus = false }
+        Keys.onEscapePressed: { text = before; focus = false }
+
+        HoverHandler { cursorShape: Qt.IBeamCursor }
+        Rectangle {
+            z: -1
+            anchors { fill: parent; leftMargin: -4; rightMargin: -6; topMargin: -4; bottomMargin: -4 }
+            radius: 6
+            visible: entry.activeFocus || near.hovered
+            color: Theme.field
+            border.color: entry.activeFocus ? Theme.accent : Theme.border
+        }
+        HoverHandler { id: near }
     }
 }

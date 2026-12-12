@@ -13,13 +13,13 @@ QString emotionName(Emotion emotion)
     return QString::fromLatin1(names[static_cast<std::size_t>(emotion)]);
 }
 
-void Mood::advance(float dt, bool asleep, bool moving, const Personality& personality)
+void Mood::advance(float dt, bool asleep, bool moving, const Personality& personality, float stamina)
 {
     if (asleep) {
         m_energy += dt / 240.0f;
     } else {
         // Roughly 25 minutes from rested to sleepy, sooner when lazy or active.
-        m_energy -= dt / 1500.0f * personality.factor(Trait::Laziness, 0.5f) * (moving ? 1.6f : 1.0f);
+        m_energy -= dt / (1500.0f * stamina) * personality.factor(Trait::Laziness, 0.5f) * (moving ? 1.6f : 1.0f);
     }
     m_energy = clamp01(m_energy);
     m_annoyance = std::max(0.0f, m_annoyance - dt / 14.0f);
@@ -27,9 +27,9 @@ void Mood::advance(float dt, bool asleep, bool moving, const Personality& person
     m_reactionTime = std::max(0.0f, m_reactionTime - dt);
 }
 
-void Mood::poked(const Personality& personality)
+void Mood::poked(const Personality& personality, float patience)
 {
-    m_annoyance = clamp01(m_annoyance + 0.17f * personality.factor(Trait::Irritability, 0.7f));
+    m_annoyance = clamp01(m_annoyance + 0.17f / patience * personality.factor(Trait::Irritability, 0.7f));
     m_joy *= 0.8f;
 }
 

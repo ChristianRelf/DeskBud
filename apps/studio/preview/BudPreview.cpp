@@ -129,6 +129,14 @@ void BudPreview::perform(const QString& action)
     m_timer.start(0);
 }
 
+void BudPreview::performClip(const QString& clip)
+{
+    if (!m_companion) return;
+    m_companion->wakeUp();
+    m_companion->performClip(clip);
+    m_timer.start(0);
+}
+
 void BudPreview::drop()
 {
     if (!m_companion || m_stage.isEmpty()) return;

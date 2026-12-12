@@ -3,6 +3,7 @@
 #include "core/Log.h"
 #include "ipc/SingleInstance.h"
 
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QIcon>
@@ -15,9 +16,10 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Another launch can ask for a page, for example from a Bud's "Edit character" menu.
+// Another launch can ask for a page, for example from a Bud's "Edit character" menu, or bring a file to add.
 QString pageFrom(const QStringList& arguments)
 {
+    if (const QFileInfo file(arguments.value(1)); arguments.size() > 1 && file.isFile()) return u"import:"_s + file.absoluteFilePath();
     const qsizetype at = arguments.indexOf(u"--page"_s);
     return at >= 0 ? arguments.value(at + 1) : QString();
 }

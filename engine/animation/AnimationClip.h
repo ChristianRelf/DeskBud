@@ -1,6 +1,7 @@
 #pragma once
 
 #include "animation/Easing.h"
+#include "animation/Pose.h"
 
 #include <QString>
 
@@ -39,6 +40,8 @@ struct AnimationClip {
     float strideLength = 0.0f;    // Units travelled per cycle; 0 means speed does not affect playback.
     std::vector<AnimationTrack> tracks;
     std::vector<AnimationEvent> events;
+
+    void applyTo(Pose& pose, float time) const; // Leaves channels without a track alone.
 };
 
 } // namespace deskbud

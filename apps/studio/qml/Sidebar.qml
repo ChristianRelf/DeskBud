@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Window
 import DeskBud.Backend
 
 // Navigation, the Buds on the desktop and the switches that affect all of them.
@@ -52,7 +53,8 @@ Rectangle {
                 width: 46
                 height: 46
                 source: "image://icon/app"
-                sourceSize: Qt.size(138, 138)
+                sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+                fillMode: Image.PreserveAspectFit
                 scale: brand.containsMouse ? 1.07 : 1
                 rotation: brand.containsMouse ? -5 : 0
                 Behavior on scale { NumberAnimation { duration: Theme.soft; easing.type: Easing.OutBack } }
@@ -93,6 +95,19 @@ Rectangle {
         }
 
         Flickable {
+            id: list
+
+            // Keeps the settings section being read in view while the page scrolls past it.
+            property Item followed
+            function follow(item) {
+                followed = item
+                if (!item || Nav.page !== "settings") return
+                const y = item.mapToItem(contentItem, 0, 0).y
+                if (y < contentY) contentY = Math.max(0, y - 6)
+                else if (y + item.height > contentY + height) contentY = Math.max(0, Math.min(y + item.height + 6, contentHeight) - height)
+            }
+            onContentHeightChanged: follow(followed)
+            onHeightChanged: follow(followed)
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentHeight: links.implicitHeight
@@ -121,6 +136,21 @@ Rectangle {
                         }
                     }
                 }
+                Entry { destination: "animation"; text: qsTr("Animation Studio"); iconName: "animation" }
+                Reveal {
+                    open: Nav.page === "animation" && root.editor.open
+                    Repeater {
+                        model: Nav.animationTabs
+                        Sub {
+                            required property var modelData
+                            text: modelData.label
+                            iconName: modelData.icon
+                            current: Nav.animationTab === modelData.name
+                            onClicked: Nav.animationTab = modelData.name
+                        }
+                    }
+                }
+                Entry { destination: "workshop"; text: qsTr("Workshop"); iconName: "workshop" }
                 Entry { destination: "active"; text: qsTr("Active Buds"); iconName: "desktop"; badge: root.runtime.buds.count > 0 ? root.runtime.buds.count : "" }
                 Reveal {
                     open: Nav.page === "active" && root.runtime.buds.count > 0
@@ -148,7 +178,9 @@ Rectangle {
                             text: modelData.label
                             iconName: modelData.icon
                             current: Nav.settingsSection === modelData.name
-                            onClicked: Nav.settingsSection = modelData.name
+                            onClicked: Nav.open("settings/" + modelData.name)
+                            onCurrentChanged: if (current) list.follow(this)
+                            Component.onCompleted: if (current) list.follow(this)
                         }
                     }
                 }

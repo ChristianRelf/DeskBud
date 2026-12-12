@@ -33,8 +33,6 @@ public:
     Q_INVOKABLE QString duplicate(const QString& id); // Returns the new id, or nothing on failure.
     Q_INVOKABLE bool remove(const QString& id);       // Moves a user's character to the recycle bin.
 
-    // Gives `files` a new identity and returns the folder it belongs in.
-    [[nodiscard]] QString claimIdentity(CharacterFiles& files, const QString& name) const;
     [[nodiscard]] const DataDirectory& data() const { return m_data; }
 
     [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : count(); }

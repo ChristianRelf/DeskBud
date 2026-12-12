@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ipc/JsonChannel.h"
+#include "persistence/Settings.h"
 
 #include <QAbstractListModel>
 #include <QTimer>
@@ -47,6 +48,7 @@ class RuntimeLink : public QObject {
     Q_PROPERTY(bool focusMode READ isFocusMode NOTIFY stateChanged)
     Q_PROPERTY(bool launchAtStartup READ launchesAtStartup NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY stateChanged)
+    Q_PROPERTY(QVariantMap defaults READ defaults CONSTANT) // Every setting as it is after a reset.
     Q_PROPERTY(QVariantMap usage READ usage NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY stateChanged)
     Q_PROPERTY(int monitors READ monitors NOTIFY stateChanged)
@@ -61,6 +63,7 @@ public:
     [[nodiscard]] bool isFocusMode() const { return m_state.value(QLatin1StringView("focus")).toBool(); }
     [[nodiscard]] bool launchesAtStartup() const { return m_state.value(QLatin1StringView("launchAtStartup")).toBool(); }
     [[nodiscard]] QVariantMap settings() const { return m_state.value(QLatin1StringView("settings")).toObject().toVariantMap(); }
+    [[nodiscard]] QVariantMap defaults() const { return Settings().toJson().toVariantMap(); }
     [[nodiscard]] QVariantMap usage() const { return m_state.value(QLatin1StringView("usage")).toObject().toVariantMap(); }
     [[nodiscard]] QVariantMap capabilities() const { return m_state.value(QLatin1StringView("capabilities")).toObject().toVariantMap(); }
     [[nodiscard]] int monitors() const { return m_state.value(QLatin1StringView("monitors")).toInt(); }

@@ -21,6 +21,7 @@ float Brain::score(const BehaviourRule& rule, const Situation& situation, const 
     if (moves && !situation.movementAllowed) return 0.0f;
     if (rule.kind == Kind::FollowCursor && !situation.cursorAvailable) return 0.0f;
     if (rule.kind == Kind::Sleep && !situation.sleepAllowed) return 0.0f;
+    if (rule.kind == Kind::Action && !situation.actionsAllowed) return 0.0f;
 
     float score = rule.weight;
     for (const auto& [trait, influence] : rule.traits) score *= personality.factor(trait, influence);

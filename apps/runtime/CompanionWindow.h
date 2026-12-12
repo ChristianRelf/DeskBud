@@ -19,14 +19,14 @@ public:
     ~CompanionWindow() override;
 
     // Advances by the elapsed time if a new frame is due. Returns the rate it wants to run at.
-    float advance(float dt, float activeRate, float idleRate);
+    float advance(float dt, float activeRate, float idleRate, float restingRate);
     void present(); // Redraws without advancing time, e.g. after a resize while paused.
 
     void setShown(bool shown);
     void setPaused(bool paused);
     void setAlwaysOnTop(bool alwaysOnTop);
     void setExcludedFromCapture(bool excluded) { m_platform.setExcludedFromCapture(*this, excluded); }
-    void setBudOpacity(double opacity);
+    void setBudOpacity(double awake, double asleep);
     void setInputEnabled(bool enabled);
 
     [[nodiscard]] bool isShown() const { return m_shown; }
@@ -40,6 +40,9 @@ Q_SIGNALS:
     void attentionNeeded(); // Input arrived, so the next frame should not wait.
 
 private:
+    [[nodiscard]] double wantedOpacity() const;
+    void applyOpacity(double opacity);
+
     void pointerPressed(Vec2 position, double time) override;
     void pointerMoved(Vec2 position, double time) override;
     void pointerReleased(Vec2 position, double time) override;
@@ -55,6 +58,9 @@ private:
     std::vector<InputRegion::Polygon> m_polygons;
     QRect m_geometry;
     float m_waiting = 0.0f;
+    double m_awakeOpacity = 1.0;
+    double m_asleepOpacity = 1.0;
+    double m_opacity = 1.0;
     bool m_shown = false;
     bool m_paused = false;
     bool m_inputEnabled = true;

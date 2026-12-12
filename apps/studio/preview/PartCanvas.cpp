@@ -4,6 +4,8 @@
 #include <QMouseEvent>
 #include <QQuickWindow>
 
+#include <array>
+
 namespace deskbud {
 
 namespace {
@@ -50,17 +52,41 @@ void PartCanvas::setEditable(bool editable)
     Q_EMIT changed();
 }
 
-void PartCanvas::build(const Affine& root, Vec2 ground)
+void PartCanvas::build(const Affine& root, Vec2 ground, qreal time)
 {
     const Rig& rig = m_character.character->rig;
     m_pose.reset(rig.channels);
-    mesh().clear();
+    const auto& clips = m_character.character->clips;
+    if (const auto clip = clips.find(m_clip); clip != clips.end()) clip->second.applyTo(m_pose, static_cast<float>(time));
     RigFrame frame;
     frame.root = root;
     frame.ground = ground;
-    frame.shadows = !m_fitArtwork; // A small picture shows the Bud alone.
+    frame.shadows = m_fitArtwork ? 0.0f : 1.0f; // A small picture shows the Bud alone.
     frame.groundScale = root.meanScale();
     m_renderer.build(rig, m_pose, frame, mesh());
+}
+
+void PartCanvas::buildGhosts(const Affine& root, Vec2 ground)
+{
+    const auto clip = m_character.character->clips.find(m_clip);
+    if (clip == m_character.character->clips.end()) return;
+    // The furthest first, so that the nearest lie on top. Earlier ones are tinted warm, later ones cool.
+    for (int i = m_ghosts; i > 0; --i) {
+        for (const int side : {-1, 1}) {
+            const qreal time = m_time + side * i * m_ghostStep;
+            if (time < 0.0 || time > static_cast<qreal>(clip->second.duration)) continue;
+            const std::size_t first = mesh().vertices.size();
+            build(root, ground, time);
+            const float strength = 0.34f / static_cast<float>(i);
+            const std::array<float, 3> tint = side < 0 ? std::array{1.0f, 0.55f, 0.45f} : std::array{0.45f, 0.75f, 1.0f};
+            for (std::size_t v = first; v < mesh().vertices.size(); ++v) {
+                Vertex& vertex = mesh().vertices[v];
+                const float alpha = static_cast<float>(vertex.a) * strength;
+                const auto mixed = [&](std::uint8_t c, float t) { return static_cast<std::uint8_t>((static_cast<float>(c) * strength + alpha * t) * 0.5f); };
+                vertex = {vertex.x, vertex.y, mixed(vertex.r, tint[0]), mixed(vertex.g, tint[1]), mixed(vertex.b, tint[2]), static_cast<std::uint8_t>(alpha)};
+            }
+        }
+    }
 }
 
 void PartCanvas::rebuild()
@@ -72,20 +98,23 @@ void PartCanvas::rebuild()
         const float w = static_cast<float>(width()) * ratio, h = static_cast<float>(height()) * ratio;
         const Rig& rig = m_character.character->rig;
         if (m_fitArtwork) {
-            build({}, {});
+            build({}, {}, 0.0); // Always framed alike, so that playing does not make it jump about.
             Rect box{1e9f, 1e9f, -1e9f, -1e9f};
             for (const Vertex& v : mesh().vertices) box = {std::min(box.left, v.x), std::min(box.top, v.y), std::max(box.right, v.x), std::max(box.bottom, v.y)};
             if (box.width() > 0.0f && box.height() > 0.0f) {
                 const float scale = std::min({w / box.width(), h / box.height(), static_cast<float>(m_maximumScale) * ratio}) * 0.86f;
                 const Vec2 offset = Vec2{w, h} * 0.5f - box.centre() * scale;
-                build(Affine::translation(offset) * Affine::scaling(scale, scale), {});
+                mesh().clear();
+                build(Affine::translation(offset) * Affine::scaling(scale, scale), {}, m_time);
             }
         } else {
             const float span = std::max(rig.height, rig.reach * 2.0f) * 1.3f;
             const float scale = std::min(w, h) / span;
             const Vec2 feet{w * 0.5f, h * 0.5f + rig.height * 0.5f * scale};
             m_scale = scale;
-            build(Affine::translation(feet) * Affine::scaling(scale, scale), feet);
+            const Affine root = Affine::translation(feet) * Affine::scaling(scale, scale);
+            if (m_ghosts > 0) buildGhosts(root, feet);
+            build(root, feet, m_time);
             if (m_hovered != m_selected) markPart(m_hovered, 0.45f);
             markPart(m_partner, 0.6f);
             markPart(m_selected, 1.0f);
@@ -100,7 +129,7 @@ std::vector<Vec2> PartCanvas::outlineOf(int index) const
     std::vector<Vec2> points;
     if (node.shape.isEmpty()) return points;
     const Affine& transform = m_renderer.nodeTransform(index);
-    const std::vector<float> weights(node.shape.morphs.size(), 0.0f);
+    const std::span<const float> weights(m_pose.values.data() + node.morphChannel(0), node.shape.morphs.size());
     Tessellator::flatten(node.shape, weights, transform.meanScale(), points);
     for (Vec2& p : points) p = transform.map(p);
     return points;
@@ -171,6 +200,20 @@ void PartCanvas::mouseMoveEvent(QMouseEvent* event)
     const int index = m_dragging && m_character.isValid() ? m_character.character->rig.nodeIndex(m_selected) : -1;
     if (index < 0) return;
     const Vec2 point = toDevice(event->position());
+    if (m_tool != Move) {
+        const Vec2 origin = m_renderer.nodeTransform(index).map({});
+        const Vec2 before = m_lastPoint - origin, now = point - origin;
+        if (length(before) < 2.0f || length(now) < 2.0f) return; // Too close to the pivot to tell.
+        m_lastPoint = point;
+        if (m_tool == Resize) {
+            Q_EMIT resized(m_selected, length(now) / length(before));
+            return;
+        }
+        const int holder = m_character.character->rig.nodes[static_cast<std::size_t>(index)].parent;
+        const float side = holder >= 0 && m_renderer.nodeTransform(holder).determinant() < 0.0f ? -1.0f : 1.0f;
+        Q_EMIT turned(m_selected, side * degrees(std::atan2(cross(before, now), dot(before, now))));
+        return;
+    }
     const int parent = m_character.character->rig.nodes[static_cast<std::size_t>(index)].parent;
     const Affine space = parent >= 0 ? m_renderer.nodeTransform(parent) : Affine::scaling(m_scale, m_scale);
     const Vec2 delta = space.inverted().mapVector(point - m_lastPoint);
@@ -187,7 +230,7 @@ void PartCanvas::mouseReleaseEvent(QMouseEvent*)
 void PartCanvas::hoverMoveEvent(QHoverEvent* event)
 {
     const QString part = partAt(toDevice(event->position()));
-    setCursor(part.isEmpty() ? Qt::ArrowCursor : Qt::SizeAllCursor);
+    setCursor(part.isEmpty() ? Qt::ArrowCursor : m_tool == Move ? Qt::SizeAllCursor : Qt::PointingHandCursor);
     if (part == m_hovered) return;
     m_hovered = part;
     rebuild();

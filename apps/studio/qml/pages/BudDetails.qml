@@ -67,7 +67,7 @@ Rectangle {
                 source: root.bud.scale ?? 1
                 from: 0.3
                 to: 3
-                stepSize: 0.05
+                stepSize: 0.01
                 displayFactor: 100
                 suffix: "%"
                 onMoved: (value) => root.command("scale", { value })

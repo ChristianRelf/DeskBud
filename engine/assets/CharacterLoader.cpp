@@ -13,6 +13,7 @@ constexpr qsizetype kMaxPathPoints = 256;
 constexpr qsizetype kMaxMorphs = 32;
 constexpr qsizetype kMaxClips = 512;
 constexpr qsizetype kMaxKeysPerTrack = 4096;
+constexpr qsizetype kMaxClipName = 80;
 constexpr float kEllipseHandle = 0.5522847f;
 
 std::vector<PathPoint> ellipsePath(Vec2 c, Vec2 radius)
@@ -251,7 +252,8 @@ std::vector<Keyframe> readKeys(JsonReader& r, const QJsonValue& v)
     return keys;
 }
 
-AnimationClip readClip(JsonReader& r, const QString& id, const QJsonObject& o, const Rig& rig)
+// Without a rig, as in a pack for any character, only the form of the track names is checked.
+AnimationClip readClip(JsonReader& r, const QString& id, const QJsonObject& o, const Rig* rig)
 {
     AnimationClip clip;
     clip.id = id;
@@ -268,7 +270,7 @@ AnimationClip readClip(JsonReader& r, const QString& id, const QJsonObject& o, c
     for (auto it = tracks.begin(); it != tracks.end(); ++it) {
         r.within(it.key(), [&] {
             AnimationTrack track;
-            track.channel = rig.channelIndex(it.key());
+            track.channel = rig ? rig->channelIndex(it.key()) : it.key().indexOf(u'.') > 0 ? 0 : -1;
             if (track.channel < 0) {
                 r.report(u"unknown component or property"_s);
                 return;
@@ -288,7 +290,7 @@ AnimationClip readClip(JsonReader& r, const QString& id, const QJsonObject& o, c
     return clip;
 }
 
-void readAnimations(JsonReader& r, const CharacterFiles& files, CharacterDefinition& out)
+void readAnimations(JsonReader& r, const CharacterFiles& files, const Rig* rig, std::map<QString, AnimationClip>& clips)
 {
     for (const auto& [path, document] : files.documents) {
         if (!path.startsWith(u"animations/")) continue;
@@ -296,9 +298,10 @@ void readAnimations(JsonReader& r, const CharacterFiles& files, CharacterDefinit
         r.within(path.section(u'/', 1), [&] {
             for (auto it = document.begin(); it != document.end(); ++it) {
                 r.within(it.key(), [&] {
-                    if (static_cast<qsizetype>(out.clips.size()) >= kMaxClips) r.report(u"too many animations"_s);
-                    else if (out.clips.contains(it.key())) r.report(u"defined more than once"_s);
-                    else out.clips.emplace(it.key(), readClip(r, it.key(), it.value().toObject(), out.rig));
+                    if (static_cast<qsizetype>(clips.size()) >= kMaxClips) r.report(u"too many animations"_s);
+                    else if (it.key().trimmed().isEmpty() || it.key().size() > kMaxClipName) r.report(u"names need 1 to %1 characters"_s.arg(kMaxClipName));
+                    else if (clips.contains(it.key())) r.report(u"defined more than once"_s);
+                    else clips.emplace(it.key(), readClip(r, it.key(), it.value().toObject(), rig));
                 });
             }
         });
@@ -444,6 +447,20 @@ void readManifest(JsonReader& r, const QJsonObject& o, CharacterDefinition& c)
 
 } // namespace
 
+Result<void> checkAnimationPack(const CharacterFiles& files)
+{
+    CharacterDefinition identity;
+    std::map<QString, AnimationClip> clips;
+    const Result<void> result =
+        readPart(files, u"manifest.json"_s, true, [&](JsonReader& r, const QJsonObject& o) { readManifest(r, o, identity); }).and_then([&]() -> Result<void> {
+            JsonReader r(u"animations"_s);
+            readAnimations(r, files, nullptr, clips);
+            if (r.ok() && clips.empty()) r.report(u"there are none in this package"_s);
+            return r.ok() ? Result<void>() : fail(r.problems().join(u'\n'));
+        });
+    return result ? result : std::unexpected(result.error().within(files.label));
+}
+
 Result<CharacterPtr> loadCharacter(const QString& directory)
 {
     return readCharacterFiles(directory).and_then([](const CharacterFiles& files) { return loadCharacter(files); });
@@ -466,7 +483,7 @@ Result<CharacterPtr> loadCharacter(const CharacterFiles& files)
             })
             .and_then([&]() -> Result<void> {
                 JsonReader r(u"animations"_s);
-                readAnimations(r, files, c);
+                readAnimations(r, files, &c.rig, c.clips);
                 if (!r.ok()) return fail(r.problems().join(u'\n'));
                 return {};
             })

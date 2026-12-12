@@ -40,8 +40,8 @@ QtObject {
 
     // Motion. Zero when the user prefers a still interface.
     readonly property bool animate: Studio.preferences.animations
-    readonly property int quick: animate ? 130 : 0
-    readonly property int soft: animate ? 260 : 0
+    readonly property int quick: animate ? 130 / Studio.preferences.animationSpeed : 0
+    readonly property int soft: animate ? 260 / Studio.preferences.animationSpeed : 0
 
     readonly property int caption: 11
     readonly property int small: 12

@@ -30,8 +30,8 @@ Item {
 
         PageHeader {
             title: qsTr("My Buds")
-            ActionButton { iconName: "dice"; text: qsTr("Surprise me"); onClicked: Nav.createRequested(true) }
-            ActionButton { iconName: "spawn"; text: qsTr("New Bud"); kind: ActionButton.Primary; onClicked: Nav.createRequested(false) }
+            ActionButton { iconName: "dice"; text: qsTr("Surprise me"); onClicked: Nav.createRequested(true, "edit") }
+            ActionButton { iconName: "spawn"; text: qsTr("New Bud"); kind: ActionButton.Primary; onClicked: Nav.createRequested(false, "edit") }
         }
         RowLayout {
             visible: root.catalog.count > 1
@@ -113,7 +113,9 @@ Item {
                             ActionMenu {
                                 id: more
                                 ActionItem { text: qsTr("Edit"); iconName: "edit"; enabled: cell.character.valid; onTriggered: Nav.open("edit:" + cell.characterId) }
+                                ActionItem { text: qsTr("Animate"); iconName: "animation"; enabled: cell.character.valid; onTriggered: Nav.open("animate:" + cell.characterId) }
                                 ActionItem { text: qsTr("Duplicate"); iconName: "duplicate"; onTriggered: root.catalog.duplicate(cell.characterId) }
+                                ActionItem { text: qsTr("Save as file…"); iconName: "share"; enabled: cell.character.valid; onTriggered: Nav.shareRequested("bud", cell.characterId, cell.name) }
                                 ActionItem { text: qsTr("Save picture…"); iconName: "picture"; enabled: cell.character.valid; onTriggered: pictures.save(cell.character, cell.name) }
                                 ActionItem { text: qsTr("Delete"); iconName: "trash"; danger: true; visible: !cell.builtIn; onTriggered: root.remove(cell.characterId, cell.name) }
                             }

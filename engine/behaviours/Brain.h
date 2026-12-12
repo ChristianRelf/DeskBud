@@ -37,6 +37,7 @@ public:
         bool cursorAvailable = false;
         bool movementAllowed = true;
         bool sleepAllowed = true;
+        bool actionsAllowed = true;
     };
 
     struct Decision {

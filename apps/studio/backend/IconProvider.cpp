@@ -25,7 +25,9 @@ QImage IconProvider::requestImage(const QString& id, QSize* size, const QSize& r
     QByteArray svg = file.readAll();
     if (const QString colour = id.section(u'/', 1); !colour.isEmpty()) svg.replace("#989ba4", "#" + colour.toLatin1());
     QPainter painter(&image);
-    QSvgRenderer(svg).render(&painter);
+    QSvgRenderer renderer(svg);
+    renderer.setAspectRatioMode(Qt::KeepAspectRatio);
+    renderer.render(&painter);
     return image;
 }
 

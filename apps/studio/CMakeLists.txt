@@ -1,11 +1,15 @@
 qt_add_executable(deskbud-studio
     main.cpp
+    backend/AnimationEditor.h backend/AnimationEditor.cpp backend/AnimationKeys.cpp
     backend/CharacterEditor.h backend/CharacterEditor.cpp
+    backend/ClipEdits.h backend/ClipEdits.cpp
+    backend/ClipUses.h backend/ClipUses.cpp
     backend/IconProvider.h backend/IconProvider.cpp
     backend/Preferences.h backend/Preferences.cpp
     backend/RigEdits.h backend/RigEdits.cpp
     backend/RuntimeLink.h backend/RuntimeLink.cpp
     backend/StudioApp.h backend/StudioApp.cpp
+    backend/Workshop.h backend/Workshop.cpp
     resources/studio.qrc
     ${CMAKE_SOURCE_DIR}/resources/fonts/fonts.qrc
     ${CMAKE_SOURCE_DIR}/resources/icons/icons.qrc)
@@ -19,7 +23,7 @@ foreach(_file IN LISTS _qml)
     get_filename_component(_name ${_file} NAME)
     set_source_files_properties(${_file} PROPERTIES QT_RESOURCE_ALIAS ${_name})
 endforeach()
-set_source_files_properties(qml/controls/Theme.qml qml/Nav.qml qml/Ideas.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/controls/Theme.qml qml/controls/Tips.qml qml/Nav.qml qml/Ideas.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(deskbud-studio
     URI DeskBud.Studio
     VERSION 1.0
@@ -27,6 +31,7 @@ qt_add_qml_module(deskbud-studio
     IMPORTS QtQuick
     SOURCES
         backend/CharacterCatalog.h backend/CharacterCatalog.cpp
+        preview/KeyframeSheet.h preview/KeyframeSheet.cpp
         preview/BudPreview.h preview/BudPreview.cpp
         preview/PartCanvas.h preview/PartCanvas.cpp
     QML_FILES ${_qml})

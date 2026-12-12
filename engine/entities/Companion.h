@@ -22,6 +22,36 @@ struct Habits {
     bool followCursor = true;
     bool naps = true;
     bool night = false;       // Tires them as if they had been up all day.
+    bool wander = true;
+    float wanderDistance = 1.0f;
+    bool tricks = true;       // Plays actions unasked.
+    float stamina = 1.0f;     // Above 1 they tire more slowly.
+    float napLength = 1.0f;
+    float blinking = 1.0f;
+    float noticeDistance = 1.0f;
+    float attention = 3.5f;   // Seconds a still cursor stays interesting.
+};
+
+// What the pointer can do to Buds.
+struct Touch {
+    bool poke = true;
+    bool pet = true;
+    bool pickUp = true;
+    bool doubleClick = true;
+    float patience = 1.0f;     // Above 1 it takes more pokes to annoy them.
+    float petEffort = 1.0f;
+    double holdDelay = 0.2;    // Seconds
+    float dragDistance = 6.0f; // Pixels
+};
+
+struct Effects {
+    bool hearts = true;
+    bool dust = true;
+    bool stars = true;
+    bool snoozes = true;
+    float amount = 1.0f;
+    float size = 1.0f;
+    float shadow = 1.0f;       // Opacity
 };
 
 // What a companion can perceive during one update.
@@ -33,6 +63,8 @@ struct World {
     bool cursorAwareness = true;
     bool particles = true;
     Habits habits;
+    Touch touch;
+    Effects effects;
     bool shadows = true;
     double time = 0.0;            // Monotonic seconds.
 };
@@ -76,6 +108,7 @@ public:
     void doubleClicked(const World& world);
 
     bool perform(const QString& slot); // Plays an action; false when it cannot interrupt the current one.
+    bool performClip(const QString& clipId); // Plays one particular animation, whatever is going on.
     void sleep();
     void wakeUp();
     void setScale(float scale);
@@ -106,18 +139,20 @@ private:
     };
 
     void updateInteraction(const World& world);
-    void startDrag(Vec2 position);
+    void startDrag(Vec2 position, const World& world);
     void poke(const World& world);
     void updateTask(float dt, const World& world);
     void beginTask(const Brain::Decision& decision, const World& world);
     void walkTowards(float x, float speed, float dt);
     void updateGaze(float dt, const World& world);
     void updateAnimation(float dt, const World& world);
-    void updateBlink(float dt);
+    void updateBlink(float dt, const World& world);
     void reactToImpacts(const World& world);
     void handleAnimationEvent(const QString& event, const World& world);
+    void emit(ParticleKind kind, Vec2 position, int count, const World& world);
     void interruptTask(float pause);
     [[nodiscard]] QString baseSlot() const;
+    bool startAction(const AnimationClip* clip, bool force);
     [[nodiscard]] const AnimationClip* pickClip(const QString& slot);
     [[nodiscard]] Vec2 toBodySpace(Vec2 position) const;
 
@@ -153,8 +188,9 @@ private:
     float m_facing = 1.0f;
     float m_blinkTimer = 2.0f;
     float m_petTime = 0.0f;
+    float m_actionTime = 0.0f; // Until a looping action is brought to an end.
     float m_effectTimer = 0.0f;
-    bool m_shadows = true;
+    float m_shadows = 1.0f;
     float m_heldTime = 0.0f;
 };
 
